@@ -3,3 +3,7 @@ node_modules/
 .data/
 *.tsbuildinfo
 next-env.d.ts
+# Secrets — never commit. OAuth client secret lives here (web/.env).
+.env
+.env.*
+!.env.example
