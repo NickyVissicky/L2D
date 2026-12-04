@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import { locatePost } from "@/lib/forum";
 import { requestOrigin } from "@/lib/origin";
+import { parsePostId, threadHref } from "@/lib/forum-links";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Stable post resolver: GET /p/:id -> 307 to the thread page and anchor that
- * contains post :id. Page is computed from the same (created_at, id) ordering
- * the thread renders with, so the link keeps working as the thread grows.
+ * Preserve old short links while using the public PostID in the address bar.
  *
  * The redirect target is built from the request's Host header (requestOrigin),
  * NOT from request.url — request.url resolves to localhost, which is a
@@ -19,20 +18,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  if (!/^\d{1,9}$/.test(id)) {
+  const postId = parsePostId(id);
+  if (postId === null) {
     return new NextResponse("Not a post id", { status: 404 });
   }
 
-  const location = await locatePost(Number(id));
+  const location = await locatePost(postId);
   if (!location) {
     return new NextResponse("Post not found", { status: 404 });
   }
 
-  const target = new URL(
-    `/c/clans-and-guilds/t/${location.slug}`,
-    requestOrigin(request),
-  );
-  target.searchParams.set("page", String(location.page));
-  target.hash = `p-${location.postId}`;
+  const target = new URL(threadHref(location.publicPostId), requestOrigin(request));
   return NextResponse.redirect(target, 307);
 }

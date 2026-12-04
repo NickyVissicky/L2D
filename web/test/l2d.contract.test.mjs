@@ -70,38 +70,6 @@ describe("L2D derivation against the archive fixture", () => {
   });
 });
 
-describe("2012-faithful post URL (ShowPost.aspx?PostID=…) carries the real ID", () => {
-  test("the thread page renders a ShowPost.aspx?PostID= permalink per post", () => {
-    const page = readFileSync(
-      new URL("../app/c/clans-and-guilds/t/[slug]/page.tsx", import.meta.url),
-      "utf8",
-    );
-    // The permalink must use the 2012 URL shape with the ARCHIVE id when
-    // present (never the serial) — so L2D (last two digits) lives in the URL.
-    assert.match(
-      page,
-      /Forum\/ShowPost\.aspx\?PostID=\$\{archiveId \?\? post\.id\}/,
-      "each post must link to ShowPost.aspx?PostID=<id>",
-    );
-    assert.match(page, /archiveId \?\? post\.id/, "archive id preferred over serial");
-  });
-
-  test("the ShowPost.aspx route validates PostID and uses locatePost", () => {
-    const route = readFileSync(
-      new URL("../app/Forum/ShowPost.aspx/route.ts", import.meta.url),
-      "utf8",
-    );
-    assert.match(route, /POSTID/i, "route reads the PostID query param");
-    assert.match(
-      route,
-      /\\d\{1,9\}/,
-      "PostID must be a bounded numeric id, not arbitrary input",
-    );
-    assert.match(route, /locatePost/, "route resolves through the library resolver");
-    assert.match(route, /307/, "route redirects to the canonical thread page");
-  });
-});
-
 describe("schema must be migration-safe and carry authentic IDs", () => {
   test("SCHEMA_SQL applies cleanly to an empty database", async () => {
     const db = new PGlite();

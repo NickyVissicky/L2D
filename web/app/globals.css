@@ -565,16 +565,14 @@ textarea {
   height: 72px;
 }
 .btn-logo {
-  display: inline-block;
-  width: 140px;
-  height: 34px;
-  margin: 0;
-  color: #fff;
-  font: bold 20px/34px Arial, sans-serif;
-  text-align: center;
-  letter-spacing: 0.08em;
-  background: #1d3c5d;
-  border: 1px solid #a2bbd3;
+  display: block;
+  width: min(140px, 40%);
+  margin-left: 4px;
+}
+.btn-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .header-login {
   color: #fff;

@@ -30,7 +30,7 @@ import path from "node:path";
 
 const ORIGIN = (process.env.L2D_APP_ORIGIN ?? "http://127.0.0.1:3000").replace(/\/$/, "");
 const THREAD_PATH =
-  "/c/clans-and-guilds/t/roblox-infantry-unit-bst-heads-up";
+  "/Forum/ShowPost.aspx?PostID=75633686";
 
 function findChrome(): string {
   const candidates = [

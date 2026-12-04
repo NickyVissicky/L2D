@@ -1,0 +1,122 @@
+/* Classic 2012 theme: dimensions sampled from the supplied 1910×509 capture. */
+[data-theme="classic-2012"] {
+  --classic-banner: #114081;
+  --classic-banner-height: 39px;
+  --classic-frame: 895px;
+  --classic-author: 112px;
+  --classic-tower-gap: 25px;
+  background: #fff;
+}
+
+[data-theme="classic-2012"] #Banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--classic-banner-height);
+  background: var(--classic-banner);
+  border-top: 1px solid #0b2c5a;
+}
+
+[data-theme="classic-2012"] .BannerCenterContainer {
+  width: min(966px, calc(100% - 16px));
+  height: 100%;
+}
+
+[data-theme="classic-2012"] .btn-logo {
+  width: min(116px, 36%);
+  margin: 0;
+}
+
+[data-theme="classic-2012"] .btn-logo img {
+  height: 36px;
+  object-fit: contain;
+}
+
+[data-theme="classic-2012"] .header-login {
+  font: 12px Arial, sans-serif;
+}
+
+[data-theme="classic-2012"] .header-link:not(.header-login-button) {
+  font-size: 14px;
+}
+
+[data-theme="classic-2012"] .header-login-button {
+  display: inline-block;
+  padding: 5px 8px;
+  border: 1px solid #102d50;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #ddd);
+  color: #111;
+}
+
+[data-theme="classic-2012"]:has(.thread-layout) #BodyWrapper {
+  padding-inline: 8px;
+}
+
+[data-theme="classic-2012"]:has(.thread-layout) main.wrap {
+  width: min(var(--classic-frame), 100%);
+  margin-inline: auto;
+}
+
+[data-theme="classic-2012"] .thread-column > .tableBorder {
+  table-layout: fixed;
+}
+
+[data-theme="classic-2012"] .post-author-column {
+  width: var(--classic-author);
+}
+
+[data-theme="classic-2012"] .thread-column .post-author {
+  height: 176px;
+}
+
+[data-theme="classic-2012"] .author-cell {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  overflow-wrap: anywhere;
+}
+
+[data-theme="classic-2012"] .author-cell td {
+  padding: 1px;
+}
+
+[data-theme="classic-2012"] .avatar-img {
+  border: none;
+}
+
+[data-theme="classic-2012"] .post-id-link {
+  color: #000;
+  font-weight: normal;
+  text-decoration: none;
+}
+
+[data-theme="classic-2012"] .post-id-link:hover {
+  text-decoration: underline;
+}
+
+[data-theme="classic-2012"] .post-body .post-actions {
+  padding-block: 3px 2px;
+  color: #095fb5;
+  font: 12px Arial, sans-serif;
+}
+
+[data-theme="classic-2012"] .post-body .post-action-spacer {
+  height: 12px;
+  padding: 0;
+}
+
+[data-theme="classic-2012"] .post-actions .newpost {
+  vertical-align: baseline;
+}
+
+[data-theme="classic-2012"] .thread-tower {
+  position: sticky;
+  /* Keep the lower part of the full-size creative visible in short windows. */
+  top: min(var(--classic-banner-height), calc(100dvh - 608px));
+  margin-left: var(--classic-tower-gap);
+}
+
+[data-theme="classic-2012"] tr[id^="p-"] {
+  scroll-margin-top: var(--classic-banner-height);
+}

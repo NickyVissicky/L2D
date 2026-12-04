@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
-import { PAGE_SIZE, countPosts, getThreadBySlug } from "@/lib/forum";
+import { locatePost } from "@/lib/forum";
+import { parsePostId, threadHref } from "@/lib/forum-links";
 import { MAX_MESSAGE_LENGTH } from "@/lib/reply";
 import { CSRF_COOKIE, CSRF_FIELD } from "@/lib/csrf";
 import { SESSION_COOKIE, resolveAuthor } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-type Params = { slug: string };
-type Search = { error?: string };
+type Search = { PostID?: string | string[]; error?: string };
 
 const ERRORS: Record<string, string> = {
   missing: "This reply is not attached to a thread.",
@@ -26,15 +26,13 @@ export async function generateMetadata() {
 }
 
 export default async function ReplyPage({
-  params,
   searchParams,
 }: {
-  params: Promise<Params>;
   searchParams: Promise<Search>;
 }) {
-  const { slug } = await params;
-  const { error: errorCode } = await searchParams;
-  const thread = await getThreadBySlug(slug);
+  const { PostID, error: errorCode } = await searchParams;
+  const id = parsePostId(PostID);
+  const thread = id === null ? null : await locatePost(id);
   if (!thread) notFound();
 
   // CSRF double-submit token: middleware mints the cookie on this page GET;
@@ -43,10 +41,7 @@ export default async function ReplyPage({
   const csrf = (await cookies()).get(CSRF_COOKIE)?.value ?? "";
 
   const error = ERRORS[errorCode ?? ""] ?? null;
-  const total = await countPosts(thread.id);
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const base = `/c/clans-and-guilds/t/${thread.slug}`;
-  const cancelHref = lastPage > 1 ? `${base}?page=${lastPage}` : base;
+  const base = threadHref(thread.publicPostId);
 
   // The current session user, if any. Posting requires a valid session
   // (fail-closed in the route); the form reflects who they are.
@@ -56,8 +51,6 @@ export default async function ReplyPage({
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb">
-        <a href="/">Forums</a>
-        <span aria-hidden="true">›</span>
         <a href="/c/clans-and-guilds">Clans &amp; Guilds</a>
         <span aria-hidden="true">›</span>
         <a href={base}>{thread.title}</a>
@@ -87,6 +80,7 @@ export default async function ReplyPage({
             )}
           </p>
           <input type="hidden" name="slug" value={thread.slug} />
+          <input type="hidden" name="postId" value={thread.publicPostId} />
           <input type="hidden" name={CSRF_FIELD} value={csrf} />
           <label htmlFor="message">Message</label>
           <textarea
@@ -103,7 +97,7 @@ export default async function ReplyPage({
             <button className="button" type="submit">
               Post Reply
             </button>
-            <a href={cancelHref}>Cancel</a>
+            <a href={base}>Cancel</a>
           </div>
         </div>
       </form>

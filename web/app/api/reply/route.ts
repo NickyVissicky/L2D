@@ -3,6 +3,7 @@ import { addReply, getThreadBySlug } from "@/lib/forum";
 import { MAX_MESSAGE_LENGTH } from "@/lib/reply";
 import { CSRF_COOKIE, CSRF_FIELD } from "@/lib/csrf";
 import { requestOrigin } from "@/lib/origin";
+import { parsePostId, replyHref, threadHref } from "@/lib/forum-links";
 import { SlidingWindowRateLimiter } from "@/lib/rate-limit";
 import { SESSION_COOKIE, authorFromUser, resolveAuthor } from "@/lib/auth";
 
@@ -70,9 +71,7 @@ function clientIp(request: Request): string {
 /**
  * Native form POST endpoint (no client JS required).
  *
- * A 303 sends the browser to /p/:id, and the resolver then issues a real HTTP
- * redirect to the canonical thread page + anchor. That keeps the address bar
- * and the :target scroll correct even when the new post starts a new page.
+ * A 303 sends the browser directly to the new post's ID URL.
  *
  * Identity is resolved here, never read from the form: the route decides the
  * author (local demo identity today, an OAuth session later) and passes it to
@@ -81,6 +80,7 @@ function clientIp(request: Request): string {
 export async function POST(request: Request) {
   const form = await request.formData();
   const slug = String(form.get("slug") ?? "").trim();
+  const fromPostId = parsePostId(form.get("postId"));
   const body = String(form.get("message") ?? "").trim();
   const origin = requestOrigin(request);
   const replyPath = slug
@@ -88,7 +88,10 @@ export async function POST(request: Request) {
     : "/c/clans-and-guilds";
 
   const fail = (code: string) =>
-    NextResponse.redirect(new URL(`${replyPath}?error=${code}`, origin), 303);
+    NextResponse.redirect(new URL(
+      fromPostId === null ? `${replyPath}?error=${code}` : replyHref(fromPostId, code),
+      origin,
+    ), 303);
 
   // Write-path gates (review contract): same-site + CSRF + rate before work.
   if (!isSameSite(request)) return fail("origin");
@@ -107,13 +110,10 @@ export async function POST(request: Request) {
   const sessionId = cookieValue(request, SESSION_COOKIE);
   const user = await resolveAuthor(sessionId);
   if (!user) {
-    return NextResponse.redirect(
-      new URL(`${replyPath}?error=auth`, origin),
-      303,
-    );
+    return fail("auth");
   }
 
   const postId = await addReply(thread.id, body, authorFromUser(user));
 
-  return NextResponse.redirect(new URL(`/p/${postId}`, origin), 303);
+  return NextResponse.redirect(new URL(threadHref(postId), origin), 303);
 }

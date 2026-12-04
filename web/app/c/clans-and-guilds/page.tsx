@@ -1,5 +1,6 @@
 import { listThreads } from "@/lib/forum";
 import { formatArchiveTimestamp } from "@/lib/format";
+import { threadHref } from "@/lib/forum-links";
 
 export const dynamic = "force-dynamic";
 
@@ -10,26 +11,6 @@ export default async function BoardPage() {
 
   return (
     <>
-      {/* 2012 breadcrumb: ROBLOX Forum > Club Houses > Clans & Guilds */}
-      <table className="whereami" width="100%" cellPadding={0} cellSpacing={0}>
-        <tbody>
-          <tr>
-            <td align="left">
-              <a className="linkMenuSink" href="/">
-                ROBLOX Forum
-              </a>
-              <span className="normalTextSmallBold">&nbsp;&gt;</span>
-              <a className="linkMenuSink" href="/c/clans-and-guilds">
-                Club Houses
-              </a>
-              <span className="normalTextSmallBold">&nbsp;&gt;</span>
-              <span className="normalTextSmallBold" aria-current="page">
-                Clans &amp; Guilds
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
 
       {/* Board header bar: forum title + new-topic button */}
       <table className="thread-toolbar" cellPadding={0} width="100%">
@@ -69,7 +50,7 @@ export default async function BoardPage() {
             return (
               <tr key={thread.id} className={index % 2 ? "forumAlternateRow" : "forumRowRow"}>
                 <td className={rowClass}>
-                  <a className="forumTitle" href={`/c/clans-and-guilds/t/${thread.slug}`}>
+                  <a className="forumTitle" href={threadHref(thread.openingPostId)}>
                     <img
                       src={`/img/${popular ? "topic-popular.gif" : "topic_notread.gif"}`}
                       alt={popular ? "Popular topic" : "Unread topic"}

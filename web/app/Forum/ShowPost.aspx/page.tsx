@@ -4,8 +4,11 @@ import {
   countPosts,
   getThreadBySlug,
   listPosts,
-  l2dFromOpPostId,
+  locatePost,
 } from "@/lib/forum";
+import { parsePostId, replyHref, threadHref } from "@/lib/forum-links";
+import { cache } from "react";
+import { ScrollToPost } from "./scroll-to-post";
 import { formatArchiveTimestamp } from "@/lib/format";
 import { authorMeta } from "@/lib/roster";
 import { postMedia } from "@/lib/media";
@@ -13,8 +16,13 @@ import { listTowerAd } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
-type Params = { slug: string };
-type Search = { page?: string };
+type Search = { PostID?: string | string[]; page?: string };
+const resolvePost = cache(locatePost);
+// Offline markers recorded in the 2012 capture, not live presence.
+const archivedOffline = new Set([
+  75633748, 75634212, 75647320, 75648156, 75649615, 75653278, 75662027,
+  75663285, 75664429, 75664522, 75664972, 75665402, 75677032,
+]);
 
 function parsePage(raw: string | undefined, totalPages: number): number {
   const parsed = Number.parseInt(raw ?? "1", 10);
@@ -23,33 +31,35 @@ function parsePage(raw: string | undefined, totalPages: number): number {
 }
 
 export async function generateMetadata({
-  params,
+  searchParams,
 }: {
-  params: Promise<Params>;
+  searchParams: Promise<Search>;
 }) {
-  const { slug } = await params;
-  const thread = await getThreadBySlug(slug);
-  return { title: thread ? `${thread.title} — Project L2D` : "Thread — Project L2D" };
+  const id = parsePostId((await searchParams).PostID);
+  const post = id === null ? null : await resolvePost(id);
+  return { title: post ? `${post.title} — Project L2D` : "Thread — Project L2D" };
 }
 
 export default async function ThreadPage({
-  params,
   searchParams,
 }: {
-  params: Promise<Params>;
   searchParams: Promise<Search>;
 }) {
-  const { slug } = await params;
-  const { page: rawPage } = await searchParams;
-  const thread = await getThreadBySlug(slug);
-  if (!thread) notFound();
+  const { PostID, page: rawPage } = await searchParams;
+  const id = parsePostId(PostID);
+  if (id === null) notFound();
+  const location = await resolvePost(id);
+  if (!location) notFound();
+  const thread = await getThreadBySlug(location.slug);
+  if (!thread || thread.openingPostId === null) notFound();
 
   const total = await countPosts(thread.id);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = parsePage(rawPage, totalPages);
+  const openingPostId = thread.openingPostId;
+  const page = rawPage && location.rank === 1 ? parsePage(rawPage, totalPages) : location.page;
   const posts = await listPosts(thread.id, page);
-  const base = `/c/clans-and-guilds/t/${thread.slug}`;
-  const l2d = l2dFromOpPostId(thread.opPostId);
+  const pageHref = (n: number) => threadHref(openingPostId, n);
+  const l2d = thread.l2d;
 
   // Tower ad: 2012 right-rail (160×600), attached to the table's right edge.
   // The format column keeps tower creative separate from the leaderboard's.
@@ -57,35 +67,9 @@ export default async function ThreadPage({
 
   return (
     <>
-      {/* Centre column + 2012 right-rail tower. The breadcrumb and toolbar sit
-          INSIDE the centre column, so they end at the post table's right edge
-          (1687.5 in the capture) instead of running out under the ad rail. */}
+      {location.rank > 1 && <ScrollToPost id={`p-${location.publicPostId}`} />}
       <div className="thread-layout">
         <div className="thread-column">
-      {/* 2012 breadcrumb: ROBLOX Forum > Club Houses > Clans & Guilds > thread */}
-      <table className="whereami" width="100%" cellPadding={0} cellSpacing={0}>
-        <tbody>
-          <tr>
-            <td align="left">
-              <a className="linkMenuSink" href="/">
-                ROBLOX Forum
-              </a>
-              <span className="normalTextSmallBold">&nbsp;&gt;</span>
-              <a className="linkMenuSink" href="/c/clans-and-guilds">
-                Club Houses
-              </a>
-              <span className="normalTextSmallBold">&nbsp;&gt;</span>
-              <a className="linkMenuSink" href="/c/clans-and-guilds">
-                Clans &amp; Guilds
-              </a>
-              <span className="normalTextSmallBold">&nbsp;&gt;</span>
-              <span className="normalTextSmallBold" aria-current="page">
-                {thread.title}
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
 
       {/* Toolbar: display mode + sort + prev/next thread */}
       <table cellPadding={0} width="100%" className="thread-toolbar">
@@ -110,6 +94,7 @@ export default async function ThreadPage({
       </table>
 
           <table className="tableBorder" cellSpacing={1} cellPadding={0} border={0} width="100%">
+        <colgroup><col className="post-author-column" /><col /></colgroup>
         <tbody>
           {/* header: prev/next + thread title */}
           <tr>
@@ -125,15 +110,15 @@ export default async function ThreadPage({
                       )}
                     </td>
                     <td align="right">
-                      <a className="linkSmallBold" href={page > 1 ? `${base}?page=${page - 1}` : base}>
-                        Previous Thread
+                      <a className="linkSmallBold" href={pageHref(Math.max(1, page - 1))}>
+                        Previous Page
                       </a>
                       <span className="normalTextSmallBold">&nbsp;::&nbsp;</span>
                       <a
                         className="linkSmallBold"
-                        href={page < totalPages ? `${base}?page=${page + 1}` : `${base}?page=${totalPages}`}
+                        href={pageHref(Math.min(page + 1, totalPages))}
                       >
-                        Next Thread
+                        Next Page
                       </a>
                     </td>
                   </tr>
@@ -142,10 +127,10 @@ export default async function ThreadPage({
             </td>
           </tr>
           <tr>
-            <th className="tableHeaderText" align="left" style={{ width: 100, height: 25 }}>
+            <th className="tableHeaderText" align="left" style={{ height: 25 }}>
               &nbsp;Author
             </th>
-            <th className="tableHeaderText" align="left" style={{ width: "85%" }}>
+            <th className="tableHeaderText" align="left">
               &nbsp;Thread: {thread.title}
             </th>
           </tr>
@@ -155,12 +140,12 @@ export default async function ThreadPage({
             const archiveId = post.postId;
             const meta = authorMeta(post.author);
             const media = postMedia(archiveId ?? null);
-            const online = true; // archived posters render as online in the capture
+            const online = archiveId !== null && !archivedOffline.has(archiveId);
             const rowClass = index % 2 ? "forumAlternate" : "forumRow";
             return (
-              <tr key={post.id} className={index % 2 ? "forumAlternateRow" : "forumRowRow"}>
+              <tr key={post.id} id={`p-${archiveId ?? post.id}`} className={index % 2 ? "forumAlternateRow" : "forumRowRow"}>
                 {/* Author column */}
-                <td className={rowClass} valign="top" style={{ width: 150, whiteSpace: "nowrap" }}>
+                <td className={`${rowClass} post-author`} valign="top">
                   <table border={0} className="author-cell">
                     <tbody>
                       <tr>
@@ -229,31 +214,18 @@ export default async function ThreadPage({
                       <tr>
                         <td className="forumRowHighlight" colSpan={2}>
                           <span className="normalTextSmallBold">
-                            {index === 0 ? thread.title : `Re: ${thread.title}`}
+                            {number === 1 ? thread.title : `Re: ${thread.title}`}
                           </span>
-                          <a
-                            id={archiveId != null ? `p-${archiveId}` : `p-${post.id}`}
-                            className="post-anchor"
-                            aria-label={`Post ${number}`}
-                          ></a>
+                          {archiveId !== null && archiveId !== post.id && (
+                            <span id={`p-${post.id}`} aria-hidden="true" />
+                          )}
                           <br />
                           <span className="normalTextSmaller"> Posted: </span>
-                          <span className="normalTextSmaller">
-                            {formatArchiveTimestamp(post.createdAt)}
-                          </span>
-                          {/* Post ID, 2012-faithful: the same URL shape the real
-                              forums used (ShowPost.aspx?PostID=<id>), so the ID —
-                              and thus L2D's last-two-digits — live in the URL.
-                              Kept on the "Posted:" line: the capture's header bar
-                              is two lines tall (31px), and a third line pushed
-                              every reply boundary ~14px down. */}
-                          <span className="normalTextSmaller">&nbsp;&nbsp;</span>
-                          <a
-                            className="normalTextSmallerBold post-id-link"
-                            href={`/Forum/ShowPost.aspx?PostID=${archiveId ?? post.id}`}
-                            title="Linked post URL"
+                          <a className="normalTextSmaller post-id-link"
+                            href={threadHref(archiveId ?? post.id)}
+                            title={`Post ID: ${archiveId ?? post.id}`}
                           >
-                            Post ID: {archiveId ?? post.id}
+                            {formatArchiveTimestamp(post.createdAt)}
                           </a>
                         </td>
                       </tr>
@@ -263,18 +235,11 @@ export default async function ThreadPage({
                         </td>
                       </tr>
                       <tr>
-                        {/* colSpan={2}: the separator must span BOTH columns — a lone
-                            first-column td renders a 275px-wide 21px blue bar (the
-                            stray band), not a full-width 2px separator. */}
-                        <td
-                          colSpan={2}
-                          style={{ height: 2, padding: 0, lineHeight: 0, fontSize: 0 }}
-                          className="flatViewSpacing"
-                        ></td>
+                        <td colSpan={2} className="post-action-spacer"></td>
                       </tr>
                       <tr>
                         <td colSpan={2} className="post-actions">
-                          <a href={`${base}/reply`}>
+                          <a href={replyHref(archiveId ?? post.id)}>
                             <img src="/img/newpost.gif" alt="Post Reply" className="newpost" />
                           </a>{" "}
                           {/* No moderation system in this slice — plain text, not a dead link. */}
@@ -301,13 +266,13 @@ export default async function ThreadPage({
               {n}
             </span>
           ) : (
-            <a key={n} className="linkSmallBold" href={`${base}?page=${n}`}>
+            <a key={n} className="linkSmallBold" href={pageHref(n)}>
               {n}
             </a>
           ),
         )}
         {page < totalPages && (
-          <a className="linkSmallBold" href={`${base}?page=${page + 1}`}>
+          <a className="linkSmallBold" href={pageHref(page + 1)}>
             Next&nbsp;
           </a>
         )}

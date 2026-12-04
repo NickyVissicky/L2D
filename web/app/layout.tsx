@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
+import "./classic-2012.css";
 import { SESSION_COOKIE, resolveAuthor } from "@/lib/auth";
 import { listActiveAds } from "@/lib/ads";
 
@@ -22,13 +23,13 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
-      <body>
+      <body data-theme="classic-2012">
         {/* 2012 banner: logo + sign up / sign in */}
         <div id="Banner">
           <div className="BannerCenterContainer">
-            <span className="btn-logo" aria-hidden="true">
-              L2D
-            </span>
+            <a className="btn-logo" href="/" aria-label="L2D home">
+              <img src="/img/l2d-logo.png" alt="L2D" width={384} height={152} />
+            </a>
             <div id="SiteWideHeaderLogin" className="header-login">
               {user ? (
                 <span className="menuText">
@@ -43,8 +44,8 @@ export default async function RootLayout({
                       so without them this renders "Sign UporSign In". */}
                   {" "}
                   <span className="header-or">or</span>{" "}
-                  <a className="header-link" href="/api/auth/roblox">
-                    Sign In
+                  <a className="header-link header-login-button" href="/api/auth/roblox">
+                    Login <span aria-hidden="true">▾</span>
                   </a>
                 </>
               )}

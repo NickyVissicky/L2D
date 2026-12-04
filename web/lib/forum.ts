@@ -14,6 +14,7 @@ export function l2dFromOpPostId(opPostId: number | null): string | null {
 
 export type ThreadSummary = {
   id: number;
+  openingPostId: number;
   slug: string;
   title: string;
   author: string;
@@ -28,6 +29,7 @@ export type ThreadSummary = {
 
 export type ThreadInfo = {
   id: number;
+  openingPostId: number | null;
   slug: string;
   title: string;
   opPostId: number | null;
@@ -54,6 +56,7 @@ export type PostAuthor = {
 
 export type PostLocation = {
   postId: number;
+  publicPostId: number;
   threadId: number;
   slug: string;
   title: string;
@@ -72,6 +75,7 @@ export async function listThreads(): Promise<ThreadSummary[]> {
     last_at: string;
     last_author: string;
     first_author: string;
+    opening_post_id: number;
   }>(`
     select t.id,
            t.slug,
@@ -80,7 +84,8 @@ export async function listThreads(): Promise<ThreadSummary[]> {
            count(p.id)::int as post_count,
            max(p.created_at)::text as last_at,
            (array_agg(p.author order by p.created_at desc, p.id desc))[1] as last_author,
-           (array_agg(p.author order by p.created_at asc, p.id asc))[1] as first_author
+           (array_agg(p.author order by p.created_at asc, p.id asc))[1] as first_author,
+           (array_agg(coalesce(p.post_id, p.id) order by p.created_at asc, p.id asc))[1] as opening_post_id
       from threads t
       join posts p on p.thread_id = t.id
      group by t.id
@@ -95,6 +100,7 @@ export async function listThreads(): Promise<ThreadSummary[]> {
       slug: row.slug,
       title: row.title,
       author: row.first_author,
+      openingPostId: Number(row.opening_post_id),
       postCount,
       replyCount: Math.max(0, postCount - 1),
       pages: Math.max(1, Math.ceil(postCount / PAGE_SIZE)),
@@ -114,7 +120,11 @@ export async function getThreadBySlug(
     slug: string;
     title: string;
     op_post_id: number | null;
-  }>("select id, slug, title, op_post_id from threads where slug = $1", [
+    opening_post_id: number | null;
+  }>(`select t.id, t.slug, t.title, t.op_post_id,
+             (select coalesce(p.post_id, p.id) from posts p where p.thread_id = t.id
+              order by p.created_at, p.id limit 1) as opening_post_id
+        from threads t where t.slug = $1`, [
     slug,
   ]);
   const row = result.rows[0];
@@ -125,6 +135,7 @@ export async function getThreadBySlug(
     slug: row.slug,
     title: row.title,
     opPostId,
+    openingPostId: row.opening_post_id == null ? null : Number(row.opening_post_id),
     l2d: l2dFromOpPostId(opPostId),
   };
 }
@@ -173,8 +184,8 @@ export async function listPosts(
 
 /**
  * Resolves a post id to the thread page that contains it, counting posts by
- * the same (created_at, id) order the thread renders with. Stable share links:
- * /p/:id always lands on the right page and #p-:id anchor.
+ * the same (created_at, id) order the thread renders with. An archive ID
+ * takes precedence when a number also exists as a local ID.
  */
 export async function locatePost(
   postId: number,
@@ -183,11 +194,13 @@ export async function locatePost(
   const result = await db.query<{
     id: number;
     thread_id: number;
+    public_post_id: number;
     slug: string;
     title: string;
     rank: number;
   }>(
     `select p.id,
+            coalesce(p.post_id, p.id) as public_post_id,
             p.thread_id,
             t.slug,
             t.title,
@@ -198,7 +211,7 @@ export async function locatePost(
        from posts p
        join threads t on t.id = p.thread_id
       where p.post_id = $1 or p.id = $1
-      order by (p.post_id = $1) desc
+      order by (p.post_id = $1) desc nulls last
       limit 1`,
     [postId],
   );
@@ -207,6 +220,7 @@ export async function locatePost(
   const rank = Number(row.rank);
   return {
     postId: row.id,
+    publicPostId: Number(row.public_post_id),
     threadId: row.thread_id,
     slug: row.slug,
     title: row.title,

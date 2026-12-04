@@ -10,12 +10,6 @@ import { CSRF_COOKIE, newCsrfValue } from "./lib/csrf";
  * predict the token, so cookie == form-field is a valid same-site proof.
  */
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  if (!pathname.match(/\/t\/[^/]+\/reply$/)) {
-    return NextResponse.next();
-  }
-
   const hasToken = request.cookies
     .get(CSRF_COOKIE)
     ?.value?.length;
@@ -31,6 +25,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Reply pages only: /c/clans-and-guilds/t/<slug>/reply
-  matcher: ["/c/clans-and-guilds/t/:path*/reply"],
+  matcher: ["/Forum/AddPost.aspx"],
 };
