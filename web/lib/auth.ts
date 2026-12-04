@@ -12,7 +12,7 @@
  * rename must not orphan or recycle identity. The httpOnly cookie carries only
  * the opaque session id; the session row carries idle + absolute expiry.
  */
-import { getDb } from "./db";
+import { getDb } from "./db.ts";
 import { randomUUID } from "node:crypto";
 import type { PostAuthor } from "./forum";
 

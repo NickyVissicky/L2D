@@ -1,8 +1,8 @@
 import path from "node:path";
 import { mkdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { SCHEMA_SQL } from "./schema";
-import { seedIfEmpty } from "./seed";
+import { SCHEMA_SQL } from "./schema.ts";
+import { seedIfEmpty } from "./seed.ts";
 
 /**
  * Database driver: PGlite.

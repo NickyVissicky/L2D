@@ -81,6 +81,10 @@ create table if not exists ads (
                 check (format in ('leaderboard', 'tower')),
   status        text not null default 'pending'
                 check (status in ('pending', 'active', 'declined')),
+  -- Who approved the ad. Gate 2: approved_by must never equal owner_sub
+  -- (no self-approval). Null until an operator acts.
+  approved_by   text references users(sub),
+  approved_at   timestamptz,
   created_at    timestamptz not null default now()
 );
 
@@ -92,4 +96,6 @@ create index if not exists ads_active on ads (status, format);
 alter table threads add column if not exists op_post_id integer;
 alter table posts add column if not exists post_id integer unique;
 alter table ads add column if not exists format text not null default 'leaderboard';
+alter table ads add column if not exists approved_by text references users(sub);
+alter table ads add column if not exists approved_at timestamptz;
 `;
