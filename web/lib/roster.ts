@@ -7,8 +7,8 @@ import path from "node:path";
  * The Wayback capture never kept per-user totals as editable rows; the only
  * authentic numbers live in the archive thread seed (lib/archive-seed.json)
  * under `authors`, keyed by username. This lookup returns those real values;
- * authors not in the archive (e.g. the demo-identity posts) fall back to a
- * stable placeholder so the column never reads blank.
+ * authors not in the archive fall back to a stable placeholder so the column
+ * never reads blank.
  */
 
 type AuthorMeta = {
