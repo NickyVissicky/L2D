@@ -46,9 +46,11 @@ export type Post = {
   createdAt: string;
   /** Authentic 2012 archive post ID; null for live/demo posts. */
   postId: number | null;
+  account: { sub: string; totalPosts: number; online: boolean } | null;
 };
 
 export type PostAuthor = {
+  userId: number;
   author: string;
   clan: string;
   initials: string;
@@ -163,11 +165,19 @@ export async function listPosts(
     initials: string;
     created_at: string;
     post_id: number | null;
+    sub: string | null;
+    total_posts: number;
+    online: boolean;
   }>(
-    `select id, body, author, clan, initials, created_at::text as created_at, post_id
-       from posts
-      where thread_id = $1
-      order by created_at asc, id asc
+    `select p.id, p.body, p.author, p.clan, p.initials,
+            p.created_at::text as created_at, p.post_id, u.sub,
+            (select count(*)::int from posts q where q.author_user_id = u.id) as total_posts,
+            exists (select 1 from sessions s where s.user_id = u.id
+                      and s.last_seen_at > now() - interval '5 minutes'
+                      and s.idle_expires_at > now() and s.absolute_expires_at > now()) as online
+       from posts p left join users u on p.author_user_id = u.id
+      where p.thread_id = $1
+      order by p.created_at asc, p.id asc
       limit $2 offset $3`,
     [threadId, PAGE_SIZE, offset],
   );
@@ -179,6 +189,7 @@ export async function listPosts(
     initials: row.initials,
     createdAt: row.created_at,
     postId: row.post_id == null ? null : Number(row.post_id),
+    account: row.sub === null ? null : { sub: row.sub, totalPosts: row.total_posts, online: row.online },
   }));
 }
 
@@ -231,9 +242,8 @@ export async function locatePost(
 
 /**
  * Writes are attributed to the author resolved by the caller (the route),
- * never to fields sent by the client. The route decides identity — demo
- * today, OAuth session later — and this function stays request-agnostic so
- * it can be unit-tested with a fake identity.
+ * never to fields sent by the client. Persist the verified local account ID
+ * separately from the historical username snapshot.
  */
 export async function addReply(
   threadId: number,
@@ -242,8 +252,8 @@ export async function addReply(
 ): Promise<number> {
   const db = await getDb();
   const result = await db.query<{ id: number }>(
-    `insert into posts (thread_id, body, author, clan, initials, created_at)
-     values ($1, $2, $3, $4, $5, now())
+    `insert into posts (thread_id, body, author, clan, initials, author_user_id, created_at)
+     values ($1, $2, $3, $4, $5, $6, now())
      returning id`,
     [
       threadId,
@@ -251,6 +261,7 @@ export async function addReply(
       author.author,
       author.clan,
       author.initials,
+      author.userId,
     ],
   );
   return result.rows[0].id;

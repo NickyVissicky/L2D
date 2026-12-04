@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, deleteSession } from "@/lib/auth";
-import { isSecureOrigin, requestOrigin } from "@/lib/origin";
+import { isSameOriginPost, isSecureOrigin, requestOrigin } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
  * the same same-site/CSRF discipline as the reply route.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isSameOriginPost(request)) return new NextResponse(null, { status: 403 });
   const cookieHeader = request.headers.get("cookie") ?? "";
   const id = cookieHeader.match(
     new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`),

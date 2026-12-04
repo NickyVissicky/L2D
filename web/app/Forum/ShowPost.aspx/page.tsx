@@ -13,6 +13,9 @@ import { formatArchiveTimestamp } from "@/lib/format";
 import { authorMeta } from "@/lib/roster";
 import { postMedia } from "@/lib/media";
 import { listTowerAd } from "@/lib/ads";
+import { getRobloxProfile } from "@/lib/roblox-profile";
+import { currentViewer } from "@/lib/viewer";
+import { LiveAvatar } from "./live-avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +60,10 @@ export default async function ThreadPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const openingPostId = thread.openingPostId;
   const page = rawPage && location.rank === 1 ? parsePage(rawPage, totalPages) : location.page;
+  await currentViewer(); // update this session before reading online indicators
   const posts = await listPosts(thread.id, page);
+  const subjects = new Set(posts.flatMap(post => post.account ? [post.account.sub] : []));
+  const profiles = new Map(await Promise.all([...subjects].map(async sub => [sub, await getRobloxProfile(sub)] as const)));
   const pageHref = (n: number) => threadHref(openingPostId, n);
   const l2d = thread.l2d;
 
@@ -140,7 +146,9 @@ export default async function ThreadPage({
             const archiveId = post.postId;
             const meta = authorMeta(post.author);
             const media = postMedia(archiveId ?? null);
-            const online = archiveId !== null && !archivedOffline.has(archiveId);
+            const profile = post.account ? profiles.get(post.account.sub) : undefined;
+            const online = post.account?.online ?? (archiveId !== null && !archivedOffline.has(archiveId));
+            const initials = post.initials || post.author.slice(0, 2).toUpperCase();
             const rowClass = index % 2 ? "forumAlternate" : "forumRow";
             return (
               <tr key={post.id} id={`p-${archiveId ?? post.id}`} className={index % 2 ? "forumAlternateRow" : "forumRowRow"}>
@@ -163,7 +171,9 @@ export default async function ThreadPage({
                       <tr>
                         <td>
                           <div className="avatar-link" style={{ width: 100, height: 100, position: "relative" }}>
-                            {media.avatarSrc ? (
+                            {profile?.avatarSrc ? (
+                              <LiveAvatar key={profile.avatarSrc} src={profile.avatarSrc} name={post.author} initials={initials} />
+                            ) : media.avatarSrc ? (
                               <img
                                 src={media.avatarSrc}
                                 alt={`${post.author}'s avatar`}
@@ -175,7 +185,7 @@ export default async function ThreadPage({
                               // Honest placeholder: no invented avatar for posts
                               // whose capture had no recoverable image.
                               <span className="avatar-box" aria-hidden="true">
-                                {post.initials || post.author.slice(0, 2).toUpperCase()}
+                                {initials}
                               </span>
                             )}
                             {media.overlaySrc ? (
@@ -192,7 +202,7 @@ export default async function ThreadPage({
                       <tr>
                         <td>
                           <span className="normalTextSmaller">
-                            <b>Joined:</b> {meta.joined}
+                            <b>Joined:</b> {post.account ? profile?.joined ?? "—" : meta.joined}
                           </span>
                         </td>
                       </tr>
@@ -200,7 +210,7 @@ export default async function ThreadPage({
                         <td>
                           <span className="normalTextSmaller">
                             <b>Total Posts: </b>
-                            {meta.totalPosts}
+                            {post.account?.totalPosts ?? meta.totalPosts}
                           </span>
                         </td>
                       </tr>

@@ -116,3 +116,9 @@ export function requestOrigin(request: Request): string {
 export function isSecureOrigin(request: Request): boolean {
   return requestOrigin(request).startsWith("https://");
 }
+
+export function isSameOriginPost(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  return request.method === "POST" && (!site || site === "same-origin") &&
+    request.headers.get("origin") === new URL(requestOrigin(request)).origin;
+}

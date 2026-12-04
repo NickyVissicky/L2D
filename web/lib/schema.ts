@@ -105,6 +105,23 @@ create index if not exists ads_active on ads (status, format);
 -- paths converge on the same final shape.
 alter table threads add column if not exists op_post_id integer;
 alter table posts add column if not exists post_id integer unique;
+-- Older authenticated replies stored only a name snapshot. Recover display
+-- attribution once, only for a unique matching account that predated the
+-- reply, and only for the old authenticated writer's row shape.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+    where table_schema = current_schema() and table_name = 'posts' and column_name = 'author_user_id') then
+    alter table posts add column author_user_id integer references users(id);
+    update posts p set author_user_id = candidate.id
+      from (select lower(username) as name, min(id) as id from users
+            group by lower(username) having count(*) = 1) candidate
+      join users u on u.id = candidate.id
+     where p.post_id is null and p.clan = '' and p.initials = ''
+       and p.author = u.username and p.created_at >= u.created_at;
+  end if;
+end $$;
+create index if not exists posts_author_user on posts (author_user_id);
 alter table ads add column if not exists format text not null default 'leaderboard';
 alter table ads add column if not exists approved_by text references users(sub);
 alter table ads add column if not exists approved_at timestamptz;

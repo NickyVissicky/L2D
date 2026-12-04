@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+
 import "./globals.css";
 import "./classic-2012.css";
-import { SESSION_COOKIE, resolveAuthor } from "@/lib/auth";
+import { currentViewer } from "@/lib/viewer";
 import { listActiveAds } from "@/lib/ads";
+import { ActivityPing } from "./activity-ping";
 
 export const metadata: Metadata = {
   title: "Forums — Project L2D",
@@ -16,15 +17,13 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const user = await resolveAuthor(
-    (await cookies()).get(SESSION_COOKIE)?.value ?? null,
-  );
+  const user = await currentViewer();
   const ads = await listActiveAds();
 
   return (
     <html lang="en">
       <body data-theme="classic-2012">
-        {/* 2012 banner: logo + sign up / sign in */}
+        {user && <ActivityPing />}
         <div id="Banner">
           <div className="BannerCenterContainer">
             <a className="btn-logo" href="/" aria-label="L2D home">
@@ -36,24 +35,13 @@ export default async function RootLayout({
                   Signed in as <strong>{user.username}</strong>
                 </span>
               ) : (
-                <>
-                  <a className="header-link" href="/api/auth/roblox">
-                    Sign Up
-                  </a>
-                  {/* Explicit spaces: JSX collapses whitespace between elements,
-                      so without them this renders "Sign UporSign In". */}
-                  {" "}
-                  <span className="header-or">or</span>{" "}
-                  <a className="header-link header-login-button" href="/api/auth/roblox">
-                    Login <span aria-hidden="true">▾</span>
-                  </a>
-                </>
+                <a className="header-link header-login-button" href="/api/auth/roblox">Log In</a>
               )}
             </div>
           </div>
         </div>
 
-        {/* 2012 forum sub-nav: Home · Search · Register */}
+        {/* 2012 forum sub-nav */}
         <div className="forum-subnav">
           <a href="/">
             <img src="/img/icon_mini_home.gif" alt="" className="mini-icon" /> Home
@@ -61,11 +49,10 @@ export default async function RootLayout({
           &nbsp;
           <a href="/search">
             <img src="/img/icon_mini_search.gif" alt="" className="mini-icon" /> Search
-          </a>{" "}
-          &nbsp;
-          <a href="/api/auth/roblox">
-            <img src="/img/icon_mini_register.gif" alt="" className="mini-icon" /> Register
           </a>
+          {user && <form className="forum-signout" method="post" action="/api/auth/logout">
+            <button type="submit">Sign Out</button>
+          </form>}
         </div>
 
         {/* 2012 player-ad leaderboard (728×90 slot) */}

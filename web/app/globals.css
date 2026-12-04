@@ -608,6 +608,17 @@ textarea {
   text-decoration: none;
   font-weight: bold;
 }
+.forum-signout { display: inline; margin-left: 8px; }
+.forum-signout button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #095fb5;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+.forum-signout button:hover { text-decoration: underline; }
 .mini-icon {
   vertical-align: middle;
   border: 0;

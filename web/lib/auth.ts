@@ -98,7 +98,7 @@ export async function deleteUserSessions(userId: number): Promise<void> {
  * display-only; identity comes from the users row, never from the client.
  */
 export function authorFromUser(user: AuthUser): PostAuthor {
-  return { author: user.username, clan: "", initials: "" };
+  return { userId: user.id, author: user.username, clan: "", initials: "" };
 }
 
 /**
