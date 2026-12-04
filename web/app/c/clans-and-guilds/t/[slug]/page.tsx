@@ -239,6 +239,17 @@ export default async function ThreadPage({
                           <span className="normalTextSmaller">
                             {formatArchiveTimestamp(post.createdAt)}
                           </span>
+                          <br />
+                          {/* Post ID, 2012-faithful: the same URL shape the real
+                              forums used (ShowPost.aspx?PostID=<id>), so the ID —
+                              and thus L2D's last-two-digits — live in the URL. */}
+                          <a
+                            className="normalTextSmallerBold post-id-link"
+                            href={`/Forum/ShowPost.aspx?PostID=${archiveId ?? post.id}`}
+                            title="Linked post URL"
+                          >
+                            Post ID: {archiveId ?? post.id}
+                          </a>
                         </td>
                       </tr>
                       <tr>
