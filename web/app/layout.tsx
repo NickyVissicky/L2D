@@ -12,19 +12,6 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const NAV = [
-  { href: "/", label: "My ROBLOX" },
-  { href: "/", label: "Games" },
-  { href: "/", label: "Catalog" },
-  { href: "/", label: "People" },
-  { href: "/", label: "Build" },
-  { href: "/", label: "Builders Club" },
-  { href: "/", label: "Contests" },
-  { href: "/c/clans-and-guilds", label: "Forum", current: true },
-  { href: "/", label: "Blog" },
-  { href: "/", label: "Help" },
-];
-
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -60,23 +47,6 @@ export default async function RootLayout({
               )}
             </div>
           </div>
-        </div>
-
-        {/* 2012 nav bar */}
-        <div id="Nav" className="Navigation">
-          <ul className="nav-list">
-            {NAV.map((item) => (
-              <li key={item.label}>
-                <a
-                  href={item.href}
-                  className={item.current ? "nav-link current" : "nav-link"}
-                  title={item.label}
-                >
-                  {item.current ? <h1>{item.label}</h1> : item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
 
         {/* 2012 forum sub-nav: Home · Search · Register */}

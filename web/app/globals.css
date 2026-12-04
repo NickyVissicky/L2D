@@ -593,56 +593,14 @@ textarea {
   margin: 0 4px;
 }
 
-#Nav.Navigation {
-  position: fixed;
-  top: 38px;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  clear: both;
-  background-color: #6e99c9;
-  color: #fff;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 12pt;
-  line-height: 2em;
-  height: 35px;
-}
-.nav-list {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
-  width: min(930px, 100%);
-}
-.nav-list li {
-  float: left;
-  position: relative;
-}
-.nav-link,
-.nav-link:visited {
-  display: inline-block;
-  color: #fff;
-  padding: 0 9px;
-  border-left: 1px solid #fff;
-  font-size: 18px;
-  text-decoration: none;
-  line-height: 35px;
-}
-.nav-list li:first-child .nav-link {
-  border-left: none;
-}
-.nav-link h1 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 35px;
-  display: inline;
-}
-.nav-link:hover {
-  text-decoration: underline;
-}
+/* The 2012 site-wide nav (My ROBLOX/Games/Catalog/…) was removed per the
+   user's "ONLY a forum" directive — it was the 2014 skin, dead-ended at `/`,
+   and its fixed bar overlapped the banner logo. Forum-only keeps the banner,
+   sub-nav, and the in-forum breadcrumb. */
 
 .forum-subnav {
   width: min(930px, 100%);
-  margin: 58px auto 0;
+  margin: 8px auto 0;
   text-align: right;
   font-size: 11px;
   padding: 6px 0 2px;
