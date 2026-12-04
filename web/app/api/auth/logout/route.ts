@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, deleteSession } from "@/lib/auth";
+import { isSecureOrigin, requestOrigin } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`),
   )?.[1];
   if (id) await deleteSession(id);
-  const res = NextResponse.redirect(new URL("/", request.url));
-  res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0 });
+  const res = NextResponse.redirect(new URL("/", requestOrigin(request)), 303);
+  res.cookies.set(SESSION_COOKIE, "", { path: "/", maxAge: 0, secure: isSecureOrigin(request) });
   return res;
 }

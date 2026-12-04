@@ -31,6 +31,7 @@ export const ROBLOX_USERINFO = "https://apis.roblox.com/oauth/v1/userinfo";
  * (Defined here, not on a route, because Next route modules may only export
  * handlers + config — an exported constant breaks the route type.) */
 export const STATE_COOKIE = "l2d_oauth_state";
+export const NONCE_COOKIE = "l2d_oauth_nonce";
 export const STATE_TTL_MS = 10 * 60 * 1000; // 10 min
 
 // Must byte-for-byte match the redirect URI registered on developer.roblox.com.
@@ -55,13 +56,14 @@ export function randomState(): string {
 }
 
 /** Build the authorization redirect URL. Caller sets the state cookie. */
-export function authorizeUrl(state: string): string {
+export function authorizeUrl(state: string, nonce: string): string {
   const u = new URL(ROBLOX_AUTHORIZE);
   u.searchParams.set("client_id", clientId());
   u.searchParams.set("redirect_uri", REDIRECT_URI);
   u.searchParams.set("scope", "openid profile");
   u.searchParams.set("response_type", "code");
   u.searchParams.set("state", state);
+  u.searchParams.set("nonce", nonce);
   return u.toString();
 }
 
@@ -97,29 +99,21 @@ export async function exchangeCode(code: string): Promise<{
 }
 
 // ── id_token verification (JWKS) ──
-// Node's WebCrypto KeyUsage type differs from the DOM global; pin to Node's.
-type NodeKey = crypto.webcrypto.CryptoKey;
-let cachedCerts: NodeKey[] | null = null;
+let cachedCerts: Map<string, crypto.KeyObject> | null = null;
 let cachedCertsAt = 0;
 const CERTS_TTL = 3600_000; // 1h
 
-/** Fetch + cache Roblox's current signing keys as WebCrypto public keys. */
-async function jwks(): Promise<NodeKey[]> {
+/** Fetch + cache Roblox's ES256 signing keys. */
+async function jwks(): Promise<Map<string, crypto.KeyObject>> {
   if (cachedCerts && Date.now() - cachedCertsAt < CERTS_TTL) return cachedCerts;
   const res = await fetch(ROBLOX_CERTS);
   if (!res.ok) throw new Error(`jwks fetch failed: ${res.status}`);
-  const data = (await res.json()) as { keys?: Array<Record<string, string>> };
-  const keys: NodeKey[] = [];
-    for (const jwk of data.keys ?? []) {
-      const key = (await crypto.subtle.importKey(
-        "jwk",
-        jwk as JsonWebKey,
-        { name: "RSASSA-PKCS1-v1_5" },
-        false,
-        ["verify"],
-      )) as NodeKey;
-      keys.push(key);
-    }
+  const data = (await res.json()) as { keys?: Array<crypto.JsonWebKey & { kid?: string; alg?: string }> };
+  const keys = new Map<string, crypto.KeyObject>();
+  for (const jwk of data.keys ?? []) {
+    if (jwk.kty !== "EC" || jwk.crv !== "P-256" || jwk.alg !== "ES256" || !jwk.kid) continue;
+    keys.set(jwk.kid, crypto.createPublicKey({ key: jwk, format: "jwk" }));
+  }
   cachedCerts = keys;
   cachedCertsAt = Date.now();
   return keys;
@@ -128,11 +122,11 @@ async function jwks(): Promise<NodeKey[]> {
 /**
  * Verify the id_token signature + core claims and return the decoded payload
  * (typed). Throws on any verification failure — the unverified token is never
- * trusted. `expectedNonce` is the state cookie from the authorize step.
+ * trusted. `expectedNonce` is the nonce cookie from the authorize step.
  */
 export async function verifyIdToken(
   idToken: string,
-  expectedState: string,
+  expectedNonce: string,
 ): Promise<{
   sub: string;
   name?: string;
@@ -142,6 +136,7 @@ export async function verifyIdToken(
   const parts = idToken.split(".");
   if (parts.length !== 3) throw new Error("id_token is not a JWT");
   const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+  if (header.alg !== "ES256") throw new Error("id_token unexpected signing algorithm");
   const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
     sub?: string;
     aud?: string | string[];
@@ -153,30 +148,15 @@ export async function verifyIdToken(
     email?: string;
   };
 
-  // Verify signature against every trusted key until one matches.
   const data = Buffer.from(`${parts[0]}.${parts[1]}`, "utf8");
   const sig = Buffer.from(parts[2], "base64url");
-  const keys = await jwks();
-  let verified = false;
-  for (const key of keys) {
-    try {
-      // Node's crypto.subtle.verify expects its own CryptoKey; the array
-      // holds the same object cast to NodeKey, so cast back at the call site.
-      const ok = await (crypto.subtle as unknown as {
-        verify: (alg: string, k: NodeKey, sig: BufferSource, d: BufferSource) => Promise<boolean>;
-      }).verify("RSASSA-PKCS1-v1_5", key, sig, data);
-      if (ok) {
-        verified = true;
-        break;
-      }
-    } catch {
-      /* try next key */
-    }
+  const key = (await jwks()).get(header.kid);
+  if (!key || sig.length !== 64 || !crypto.verify("sha256", data, { key, dsaEncoding: "ieee-p1363" }, sig)) {
+    throw new Error("id_token signature verification failed");
   }
-  if (!verified) throw new Error("id_token signature verification failed");
 
   // Doctrinal checks on the VERIFIED payload.
-  if (payload.iss !== "https://apis.roblox.com") {
+  if (payload.iss !== "https://apis.roblox.com/oauth/") {
     throw new Error(`id_token bad issuer: ${payload.iss}`);
   }
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
@@ -186,8 +166,8 @@ export async function verifyIdToken(
   if (!payload.exp || Date.now() / 1000 > payload.exp) {
     throw new Error("id_token expired");
   }
-  if (payload.nonce !== expectedState) {
-    throw new Error("id_token nonce does not match state");
+  if (!expectedNonce || payload.nonce !== expectedNonce) {
+    throw new Error("id_token nonce does not match");
   }
   if (!payload.sub) throw new Error("id_token missing subject (sub)");
 

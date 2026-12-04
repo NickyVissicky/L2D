@@ -5,7 +5,7 @@
  */
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { parseHost, isAllowedHost, requestOrigin } from "../lib/origin.ts";
+import { parseHost, isAllowedHost, requestOrigin, isSecureOrigin } from "../lib/origin.ts";
 
 function req(host: string, proto: string | null = null): Request {
   const headers: Record<string, string> = { host };
@@ -23,6 +23,23 @@ describe("host allowlist: legit dev hosts", () => {
       "[::1]:3000",
     ]) {
       assert.equal(isAllowedHost(h), true, `expected ${h} allowed`);
+    }
+  });
+
+  test("production hosts l2d.lol / www.l2d.lol are allowed", () => {
+    for (const h of ["l2d.lol", "www.l2d.lol", "l2d.lol:443", "www.l2d.lol:443"]) {
+      assert.equal(isAllowedHost(h), true, `expected ${h} allowed`);
+    }
+    // ...including through the full request-origin resolver, with https.
+    assert.equal(requestOrigin(req("l2d.lol", "https")), "https://l2d.lol");
+    assert.equal(requestOrigin(req("www.l2d.lol", "https")), "https://www.l2d.lol");
+    // No protocol-relative or attacker-suffixed shape survives.
+    assert.equal(requestOrigin(req("l2d.lol.evil.example", "https")), "http://127.0.0.1:3000");
+  });
+
+  test("public allowed hosts reject a smuggled non-default port", () => {
+    for (const h of ["l2d.lol:8080", "www.l2d.lol:3000"]) {
+      assert.equal(isAllowedHost(h), false, `expected ${h} rejected`);
     }
   });
 
@@ -56,6 +73,11 @@ describe("host allowlist: attacker shapes must never be echoed", () => {
     "evil.example:3000",
     "127.0.0.1.evil.example",
     "localhost.evil.example",
+    "l2d.lol.evil.example",
+    "www.l2d.lol.evil.example",
+    "evil.l2d.lol",
+    "l2d.lol@evil.example",
+    "l2d.lol:443@evil.example",
     "127.0.0.1:3000@evil.example", // userinfo walks the old split-":": "127.0.0.1"
     "evil.example:443@127.0.0.1", // reverse userinfo: hostname would parse as 127.0.0.1
     "user:pass@127.0.0.1", // any userinfo at all must reject
@@ -151,5 +173,16 @@ describe("host allowlist: parser shape checks", () => {
     assert.ok(u);
     assert.ok(u.username.length > 0 || u.password.length > 0, "userinfo must be visible");
     assert.equal(u.hostname, "evil.example");
+  });
+});
+
+describe("secure-cookie flag follows the emitted origin", () => {
+  test("https request origin ⇒ secure cookies, plain http dev ⇒ not secure", () => {
+    assert.equal(isSecureOrigin(req("l2d.lol", "https")), true);
+    assert.equal(isSecureOrigin(req("www.l2d.lol", "https")), true);
+    assert.equal(isSecureOrigin(req("127.0.0.1:3000", "http")), false);
+    assert.equal(isSecureOrigin(req("127.0.0.1:3000")), false);
+    // Unknown host falls back to the canonical (http dev) origin.
+    assert.equal(isSecureOrigin(req("evil.example", "https")), false);
   });
 });
