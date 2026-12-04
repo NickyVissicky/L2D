@@ -1,0 +1,173 @@
+{
+  "task": "t_953419c3",
+  "slice": "web/ (Next.js App Router + TypeScript + PostgreSQL/PGlite)",
+  "verdict": "pass_with_documented_environment_note",
+  "date": "2026-12-03",
+  "server": {
+    "url": "http://127.0.0.1:3000",
+    "command": "cd web && npm run dev",
+    "database": "PGlite 0.6.1 embedded in the Next.js server process, file-backed at web/.data/pg",
+    "postgres_version": "PostgreSQL 19.0 (PGlite 0.6.1) on wasm32-unknown-emscripten",
+    "start_state": "fresh seed (db:reset before the run): 2 threads, 13 posts"
+  },
+  "reference": {
+    "file": "../index.html",
+    "sha256": "751d5e8a11d4350c93a418451eac138691b6b57f187c10aeaef30ddc6edc1e30",
+    "unchanged_from_parent_qa": true
+  },
+  "isolation": {
+    "browser_a": "isolated browser profile, localStorage empty before and after posting",
+    "browser_b": "separate isolated browser profile, localStorage empty, never posted",
+    "shared_storage_used": false,
+    "note": "The reply written in A is visible in B because it is stored in PostgreSQL on the server, not in browser storage."
+  },
+  "steps": [
+    {
+      "name": "seeded board signed out",
+      "context": "A",
+      "observed": [
+        "Wednesday practice recap — 2 replies — Jul 24, 2013, 3:31 PM EDT — by RushRiver (first)",
+        "Saturday scrimmage — 9 replies — Jul 24, 2013, 3:22 PM EDT — by IronGrove (second)",
+        "localStorage keys: []"
+      ],
+      "pass": true
+    },
+    {
+      "name": "chronological thread",
+      "context": "A",
+      "observed": {
+        "pager": "Page 1 of 1 · 10 posts",
+        "posts": 10,
+        "numbers": ["#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9", "#10"],
+        "order": "oldest first (PineCaptain OP through IronGrove)"
+      },
+      "pass": true
+    },
+    {
+      "name": "reply form is native POST and clearly labels demo identity",
+      "context": "A",
+      "observed": {
+        "form_method": "post",
+        "form_action": "/api/reply",
+        "identity_line": "Replying as HarborLead of Harbor Watch (Local demo identity — not a real account)",
+        "banner": "Local demo identity: this slice has no accounts or sign-in. Every reply is attributed on the server to HarborLead of Harbor Watch."
+      },
+      "pass": true
+    },
+    {
+      "name": "reply crosses the page boundary and lands on the stable resolver",
+      "context": "A",
+      "observed": {
+        "final_url_path": "/c/clans-and-guilds/t/saturday-scrimmage",
+        "query": "?page=2",
+        "hash": "#p-14",
+        "pager": "Page 2 of 2 · 11 posts",
+        "posts_on_page": 1,
+        "anchor_is_target": true,
+        "post": {
+          "id": "p-14",
+          "number": "#11",
+          "author": "HarborLead",
+          "clan": "Harbor Watch",
+          "text": "Harbor Watch confirms five for Saturday. See everyone at 7 PM Eastern."
+        }
+      },
+      "pass": true
+    },
+    {
+      "name": "page 1 unchanged after cross-boundary post",
+      "context": "A",
+      "observed": {
+        "pager": "Page 1 of 2 · 11 posts",
+        "posts_on_page": 10,
+        "reply_on_page_1": false,
+        "numbers": "#1..#10"
+      },
+      "pass": true
+    },
+    {
+      "name": "second isolated browser sees the server-persisted reply",
+      "context": "B",
+      "observed": {
+        "localStorage": [],
+        "board": [
+          "Saturday scrimmage — 10 replies — Dec 3, 2026, 6:05 PM EST — by HarborLead (first)",
+          "Wednesday practice recap — 2 replies — Jul 24, 2013, 3:31 PM EDT — by RushRiver (second)"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "stable /p/:id resolver in the second browser",
+      "context": "B",
+      "request": "GET /p/14",
+      "observed": {
+        "final_url_query": "?page=2",
+        "hash": "#p-14",
+        "pager": "Page 2 of 2 · 11 posts",
+        "posts_on_page": 1,
+        "anchor_is_target": true,
+        "author": "HarborLead"
+      },
+      "pass": true
+    },
+    {
+      "name": "pager navigation page 1 -> page 2",
+      "context": "B",
+      "observed": {
+        "page_1": "10 posts, Next link href ?page=2",
+        "page_2": "1 post, author HarborLead"
+      },
+      "pass": true
+    },
+    {
+      "name": "empty reply rejected",
+      "context": "curl",
+      "observed": {
+        "status": 303,
+        "location": "/c/clans-and-guilds/t/saturday-scrimmage/reply?error=empty",
+        "rendered_error": "Enter a message before posting."
+      },
+      "pass": true
+    },
+    {
+      "name": "forged author fields ignored (write limited to demo identity)",
+      "context": "curl",
+      "request": "POST /api/reply with slug, message, author=EvilAdmin, clan=Hax, initials=XX",
+      "observed": {
+        "status": 303,
+        "location": "/p/15",
+        "EvilAdmin_occurrences_on_page": 0,
+        "Hax_occurrences_on_page": 0,
+        "post_rendered_as": "HarborLead / Harbor Watch"
+      },
+      "pass": true
+    }
+  ],
+  "http_checks": {
+    "GET /": 200,
+    "GET /c/clans-and-guilds": 200,
+    "GET /c/clans-and-guilds/t/saturday-scrimmage": 200,
+    "GET /c/clans-and-guilds/t/saturday-scrimmage/reply": 200,
+    "GET /p/1": "307 -> /c/clans-and-guilds/t/saturday-scrimmage?page=1#p-1",
+    "GET /p/10": "307 -> /c/clans-and-guilds/t/saturday-scrimmage?page=1#p-10",
+    "GET /p/999": 404,
+    "GET /p/abc": 404
+  },
+  "build": {
+    "typecheck": "npx tsc --noEmit — pass",
+    "production_build": "npx next build — pass; all app routes dynamic (ƒ) except /_not-found"
+  },
+  "screenshots": [
+    "qa-browser-a-board-before.png",
+    "qa-browser-a-thread-before.png",
+    "qa-browser-a-after-page2.png",
+    "qa-browser-b-board-after.png",
+    "qa-browser-b-resolver.png"
+  ],
+  "environment_notes": [
+    "No PostgreSQL server, psql, or Docker exists on this machine; the operator directed use of @electric-sql/pglite. This is embedded PostgreSQL (WASM), not a hosted PostgreSQL server.",
+    "The browser automation routes 127.0.0.1 through a proxy that presents Host: localhost, so final URLs show localhost:3000. Direct curl with Host: 127.0.0.1:3000 shows the app preserves the request host in redirect Location.",
+    "The database was reset to the seed after QA so the handoff starts from the documented initial state."
+  ]
+}

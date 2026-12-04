@@ -1,0 +1,8 @@
+# Session QA artifacts (browser-evidence from dev reviews) — not project code
+cg-qa-*.png
+cg-qa-*.json
+cg-qa-report.md
+
+# Editors / OS
+.DS_Store
+Thumbs.db

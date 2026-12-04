@@ -1,0 +1,848 @@
+:root {
+  color-scheme: light;
+  --ink: #252e37;
+  --muted: #505f6d;
+  --line: #bac8d6;
+  --blue: #154e86;
+  --wash: #eaf0f6;
+  --nav: #1d3c5d;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f7f9;
+  color: var(--ink);
+  font: 0.875rem/1.48 Verdana, Arial, sans-serif;
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 0.17em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid #286198;
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(940px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+header {
+  background: var(--nav);
+  color: white;
+  border-bottom: 4px solid #93afca;
+}
+
+.masthead {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  justify-content: space-between;
+}
+
+.site-name {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: bold;
+}
+
+.site-name a {
+  color: white;
+  text-decoration: none;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  border: 1px solid #a2bbd3;
+  width: 34px;
+  height: 28px;
+  font: bold 0.68rem Verdana, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.session {
+  color: #e8f0f7;
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+main {
+  padding-block: 24px 32px;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 14px;
+}
+
+h1 {
+  margin: 0;
+  font: bold clamp(1.4rem, 4vw, 1.8rem) / 1.2 Arial, sans-serif;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.lede {
+  color: var(--muted);
+  margin: 6px 0 18px;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: white;
+}
+
+.bar {
+  background: var(--nav);
+  color: white;
+  padding: 8px 12px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+
+th {
+  background: var(--wash);
+  color: #354b61;
+  font-size: 0.75rem;
+}
+
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+tbody tr:nth-child(even) {
+  background: #f5f8fb;
+}
+
+tbody a {
+  font-weight: bold;
+}
+
+.stat {
+  text-align: center;
+}
+
+.board {
+  min-width: 575px;
+}
+
+.board th:first-child {
+  width: 43%;
+}
+
+.sub {
+  color: var(--muted);
+  display: block;
+  font-size: 0.74rem;
+  margin-top: 2px;
+}
+
+.l2d {
+  font-weight: bold;
+  color: #154e86;
+}
+
+.l2d-badge {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: bold;
+  color: #154e86;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.count {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  border: 1px solid #9eafa3;
+  background: #eff6ee;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+
+.demo-banner {
+  border: 1px dashed #8297aa;
+  background: #f2f6fa;
+  padding: 8px 12px;
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  color: #354b61;
+}
+
+.thread-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue);
+  border: 1px solid var(--blue);
+  color: white;
+  padding: 6px 13px;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button:hover {
+  background: #103d6a;
+}
+
+.button[disabled] {
+  background: #6b8298;
+  border-color: #6b8298;
+  cursor: progress;
+}
+
+article + article {
+  margin-top: 10px;
+}
+
+.post {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  scroll-margin-top: 16px;
+}
+
+.post:target {
+  outline: 3px solid #286198;
+  outline-offset: 2px;
+}
+
+.profile {
+  background: #eef3f8;
+  border-right: 1px solid var(--line);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.crest {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 7px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: #254d78;
+  font: bold 0.9rem Georgia, serif;
+}
+
+.post-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f6f8fb;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 12px;
+}
+
+.post-text {
+  margin: 0;
+  padding: 14px 12px 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.permalink {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.pager a,
+.pager span.current {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 5px 10px;
+  text-decoration: none;
+  font-size: 0.8rem;
+}
+
+.pager span.current {
+  border-color: var(--blue);
+  background: var(--wash);
+  font-weight: bold;
+}
+
+.pager .pager-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.form-body {
+  padding: 14px;
+}
+
+.form-body p {
+  margin: 0 0 12px;
+}
+
+label {
+  font-weight: bold;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 124px;
+  margin: 6px 0 0;
+  padding: 8px;
+  border: 1px solid #8297aa;
+  font: inherit;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 12px;
+}
+
+#form-error {
+  margin: 8px 0 0;
+  color: #9a2626;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  padding-block: 12px 24px;
+}
+
+@media (max-width: 600px) {
+  .thread-head {
+    flex-direction: column;
+  }
+
+  .post {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .profile,
+  .post-meta,
+  .post-text {
+    padding-inline: 8px;
+  }
+
+  .button {
+    min-height: 44px;
+  }
+
+  .board {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .board .pages,
+  .board .author {
+    display: none;
+  }
+
+  .board th:first-child {
+    width: 44%;
+  }
+
+  .board .stat:not(.pages) {
+    width: 18%;
+  }
+
+  .board th,
+  .board td {
+    padding-inline: 5px;
+    overflow-wrap: anywhere;
+  }
+
+  .directory th,
+  .directory td {
+    padding-inline: 7px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MASTER SKIN — ported verbatim from the 2012 ROBLOX default.css
+   (reference/2012-archive/default.css, auth: the browser-saved original),
+   structure/markup per the Wayback ShowPost.aspx capture.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* General anchors */
+a.linkSmallBold,
+a.linkMenuSink {
+  font-weight: bold;
+  color: #095fb5;
+}
+a.linkSmallBold:visited,
+a.linkMenuSink:visited {
+  font-weight: normal;
+  color: #013da4;
+}
+a.linkSmallBold:hover,
+a.linkMenuSink:hover {
+  color: #dd6900;
+}
+
+/* Online-user anchors */
+.userOnlineLinkBold,
+a.userOnlineLinkBold,
+a.userOnlineLinkBold:visited,
+a.userOnlineLinkBold:hover {
+  font-weight: bold;
+  color: #0055e7;
+}
+
+/* Body */
+body {
+  font-size: 8pt;
+  color: #000000;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+
+/* Table header and cells */
+th {
+  background-color: #6e99c9;
+}
+td.forumHeaderBackgroundAlternate {
+  background-color: #bdd6f5;
+}
+
+/* General text */
+.normalTextSmall {
+  font-size: 1em;
+}
+.normalTextSmallBold {
+  font-size: 1em;
+  font-weight: bold;
+}
+.normalTextSmaller {
+  font-size: 0.9em;
+}
+.normalTextSmall,
+.normalTextSmallBold,
+.normalTextSmaller {
+  color: #000000;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+.normalTextSmall a,
+.normalTextSmallBold a,
+.normalTextSmaller a {
+  color: #095fb5;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+.normalTextSmall a:visited,
+.normalTextSmallBold a:visited,
+.normalTextSmaller a:visited {
+  color: #013da4;
+}
+
+/* Table header text */
+.tableHeaderText {
+  color: white;
+  font-size: 11px;
+  padding: 5px;
+  font-weight: bold;
+  text-align: center;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+}
+
+/* Table border */
+.tableBorder {
+  border: 1px #013da4 solid;
+  background-color: #ffffff;
+}
+
+/* Main forum colors */
+td.forumRow {
+  background-color: #ddeeff;
+}
+td.forumAlternate {
+  background-color: #dae7fd;
+}
+td.forumRowHighlight {
+  background-color: #dfe9fc;
+}
+
+/* Separator */
+td.flatViewSpacing {
+  height: 2px;
+  background-color: #80b7ff;
+}
+
+/* Form elements */
+select,
+textarea {
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 0.9em;
+  font-weight: bold;
+  background-color: #dae7fd;
+  border-color: black;
+}
+textarea {
+  background-color: white;
+  font-weight: normal;
+}
+
+/* ─── 2012 site chrome (banner / nav / sub-nav / ad slot) ─── */
+#Banner {
+  background-color: #6e99c9;
+  height: 72px;
+  text-align: center;
+}
+.BannerCenterContainer {
+  width: min(930px, 100%);
+  margin: 0 auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+}
+.btn-logo {
+  display: inline-block;
+  width: 140px;
+  height: 34px;
+  margin: 0;
+  color: #fff;
+  font: bold 20px/34px Arial, sans-serif;
+  text-align: center;
+  letter-spacing: 0.08em;
+  background: #1d3c5d;
+  border: 1px solid #a2bbd3;
+}
+.header-login {
+  color: #fff;
+  font: 11px/1.6 Arial, sans-serif;
+}
+.header-link {
+  color: #fff;
+  font-weight: bold;
+  text-decoration: none;
+}
+.header-link:hover {
+  text-decoration: underline;
+}
+.header-or {
+  color: #e6eef6;
+  margin: 0 4px;
+}
+
+#Nav.Navigation {
+  position: fixed;
+  top: 38px;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  clear: both;
+  background-color: #6e99c9;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12pt;
+  line-height: 2em;
+  height: 35px;
+}
+.nav-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  width: min(930px, 100%);
+}
+.nav-list li {
+  float: left;
+  position: relative;
+}
+.nav-link,
+.nav-link:visited {
+  display: inline-block;
+  color: #fff;
+  padding: 0 9px;
+  border-left: 1px solid #fff;
+  font-size: 18px;
+  text-decoration: none;
+  line-height: 35px;
+}
+.nav-list li:first-child .nav-link {
+  border-left: none;
+}
+.nav-link h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 35px;
+  display: inline;
+}
+.nav-link:hover {
+  text-decoration: underline;
+}
+
+.forum-subnav {
+  width: min(930px, 100%);
+  margin: 58px auto 0;
+  text-align: right;
+  font-size: 11px;
+  padding: 6px 0 2px;
+}
+.forum-subnav a {
+  color: #095fb5;
+  text-decoration: none;
+  font-weight: bold;
+}
+.mini-icon {
+  vertical-align: middle;
+  border: 0;
+}
+
+.ad-leaderboard {
+  width: min(930px, 100%);
+  margin: 4px auto 6px;
+  text-align: center;
+  min-height: 90px;
+  background: #ffffff;
+  border: 1px solid #bac8d6;
+}
+.ad-link img {
+  display: block;
+  margin: 0 auto;
+  border: 0;
+  max-width: 100%;
+  height: auto;
+}
+
+.thread-layout {
+  display: flex;
+  gap: 0;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.thread-column {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.thread-column table {
+  max-width: 100%;
+}
+.thread-tower {
+  flex: 0 0 160px;
+  width: 160px;
+  margin-left: 8px;
+}
+/* The 2012 table (550px inner + 100px author cell) has a ~714px min-content
+   width; with the 160px tower + 8px gap it needs ~882px. BUT the browser
+   rounds/scrollbar effects push the clean-fit to 920px (measured sweep:
+   900→gap -12, 912→gap 0, 920→gap +8). Below 920px the tower must drop or it
+   renders ON TOP of the table. Drop it and give the table the full width. */
+@media (max-width: 919px) {
+  .thread-tower {
+    display: none;
+  }
+}
+.thread-tower a {
+  display: block;
+}
+.thread-tower img {
+  display: block;
+  width: 160px;
+  height: 600px;
+  border: 0;
+}
+.tower-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 600px;
+  border: 1px dashed #bac8d6;
+  color: #9aa8b6;
+  font: 12px Arial, sans-serif;
+  background: #fff;
+}
+
+#BodyWrapper {
+  width: min(970px, 100%);
+  margin: 0 auto;
+}
+
+/* ─── 2012 layout helpers for the faithful rebuild ─── */
+.thread-toolbar {
+  margin: 6px 0 10px;
+}
+.whereami {
+  margin: 0 0 10px;
+}
+.thread-toolbar,
+.whereami {
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+
+/* Forum board: name + topic rows */
+.forumName {
+  font-weight: bold;
+  font-size: 16px;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  text-decoration: none;
+  color: navy;
+}
+a.forumTitle,
+a.forumTitle:visited,
+a.forumTitle:link {
+  font-size: 1em;
+  font-weight: bold;
+  color: #013da4;
+}
+a.forumTitle:hover {
+  color: #dd6900;
+}
+.topic-icon {
+  vertical-align: middle;
+  margin-right: 2px;
+}
+.l2d-board {
+  color: #013da4;
+  font-weight: bold;
+}
+.last-by {
+  color: #000000;
+}
+
+/* Author column */
+.author-cell {
+  border-collapse: collapse;
+}
+.author-cell td {
+  padding: 1px 0;
+}
+.avatar-link {
+  display: block;
+  width: 100px;
+  height: 100px;
+}
+.avatar-img {
+  display: block;
+  width: 100px;
+  height: 100px;
+  border: 1px solid #8099bb;
+}
+.avatar-box {
+  display: table-cell;
+  width: 100px;
+  height: 100px;
+  vertical-align: middle;
+  background: #ffffff;
+  border: 1px solid #8099bb;
+  color: #4a6b9b;
+  font: bold 26px/1.1 Georgia, serif;
+  text-align: center;
+  padding: 0 4px;
+}
+.bc-overlay-img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 66px;
+  height: 19px;
+  display: block;
+}
+
+/* Thread body column */
+.post-body {
+  border-collapse: collapse;
+  table-layout: fixed;
+  overflow: hidden;
+  word-wrap: break-word;
+  width: 550px;
+  max-width: 100%;
+}
+.post-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0;
+  margin: 0;
+  display: block;
+}
+.post-actions {
+  padding-top: 2px;
+}
+.post-anchor {
+  display: none;
+}
+.newpost {
+  border: 0;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+/* L2D flag in the thread header bar */
+.l2d-flag {
+  display: inline-block;
+  font-weight: bold;
+  color: #013da4;
+  background: #ffffff;
+  border: 1px solid #013da4;
+  padding: 1px 8px;
+  font-size: 0.9em;
+}

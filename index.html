@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forums — Project L2D</title>
+<style>
+  :root { color-scheme: light; --ink:#252e37; --muted:#505f6d; --line:#bac8d6; --blue:#154e86; --wash:#eaf0f6; --nav:#1d3c5d; }
+  *, *::before, *::after { box-sizing:border-box; }
+  body { margin:0; background:#f5f7f9; color:var(--ink); font: .875rem/1.48 Verdana, Arial, sans-serif; }
+  a { color:var(--blue); text-underline-offset:.17em; }
+  a:hover { text-decoration-thickness:2px; }
+  :focus-visible { outline:3px solid #286198; outline-offset:3px; }
+  .wrap { width:min(940px, calc(100% - 32px)); margin-inline:auto; }
+  header { background:var(--nav); color:white; border-bottom:4px solid #93afca; }
+  .masthead { min-height:64px; display:flex; align-items:center; gap:22px; justify-content:space-between; }
+  .site-name { display:flex; gap:10px; align-items:center; font-weight:bold; }
+  .mark { display:grid; place-items:center; border:1px solid #a2bbd3; width:34px; height:28px; font:bold .68rem Verdana,sans-serif; letter-spacing:.04em; }
+  .session { color:#e8f0f7; font-size:.75rem; text-align:right; }
+  main { padding-block:24px 32px; }
+  .crumbs { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; color:var(--muted); font-size:.78rem; margin-bottom:14px; }
+  h1 { margin:0; font:bold clamp(1.4rem,4vw,1.8rem)/1.2 Arial,sans-serif; }
+  h1:focus { outline:none; }
+  h2 { font-size:1rem; margin:0; }
+  .lede { color:var(--muted); margin:6px 0 18px; }
+  .panel { border:1px solid var(--line); background:white; }
+  .bar { background:var(--nav); color:white; padding:8px 12px; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; text-align:left; }
+  th,td { padding:10px 12px; vertical-align:middle; }
+  th { background:var(--wash); color:#354b61; font-size:.75rem; }
+  tbody tr { border-top:1px solid var(--line); }
+  tbody tr:nth-child(even) { background:#f5f8fb; }
+  tbody a { font-weight:bold; }
+  .stat { text-align:center; }
+  .board { min-width:575px; }
+  .board th:first-child { width:43%; }
+  .sub { color:var(--muted); display:block; font-size:.74rem; margin-top:2px; }
+  .count { font-size:.75rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .notice { border:1px solid #9eafa3; background:#eff6ee; padding:10px 12px; margin:0 0 12px; }
+  .thread-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .button { display:inline-flex; min-height:38px; align-items:center; justify-content:center; background:var(--blue); border:1px solid var(--blue); color:white; padding:6px 13px; font:inherit; font-weight:bold; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .button:hover { background:#103d6a; }
+  article + article { margin-top:10px; }
+  .post { display:grid; grid-template-columns:156px minmax(0,1fr); }
+  .profile { background:#eef3f8; border-right:1px solid var(--line); padding:12px; overflow-wrap:anywhere; }
+  .crest { display:grid; place-items:center; width:44px; height:44px; margin-bottom:7px; background:#fff; border:1px solid var(--line); color:#254d78; font:bold .9rem Georgia,serif; }
+  .post-meta { display:flex; justify-content:space-between; gap:8px; background:#f6f8fb; border-bottom:1px solid var(--line); padding:7px 12px; }
+  .post-text { margin:0; padding:14px 12px 24px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .form-body { padding:14px; }
+  .form-body p { margin:0 0 12px; }
+  label { font-weight:bold; }
+  textarea { display:block; width:100%; min-height:124px; margin:6px 0 0; padding:8px; border:1px solid #8297aa; font:inherit; resize:vertical; }
+  .actions { display:flex; align-items:center; gap:15px; margin-top:12px; }
+  #form-error { margin:8px 0 0; color:#9a2626; }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:.75rem; padding-block:12px 24px; }
+  @media (max-width:600px) {
+    .thread-head { flex-direction:column; }
+    .post { grid-template-columns:96px minmax(0,1fr); }
+    .profile, .post-meta, .post-text { padding-inline:8px; }
+    .button { min-height:44px; }
+    .board { min-width:0; table-layout:fixed; }
+    .board .pages, .board .author { display:none; }
+    .board th:first-child { width:44%; }
+    .board .stat:not(.pages) { width:18%; }
+    .board th,.board td { padding-inline:5px; overflow-wrap:anywhere; }
+    .directory th,.directory td { padding-inline:7px; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap masthead">
+  <div class="site-name"><span class="mark" aria-hidden="true">L2D</span> Project L2D</div>
+  <div class="session">Signed in as <strong>HarborLead</strong></div>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">Local demo · Fictional threads and players. Replies stay in this browser.</footer>
+<noscript><p class="wrap">Enable JavaScript to use this forum prototype.</p></noscript>
+<script>
+'use strict';
+const key = 'project-l2d.cg.scrimmage.replies.v1';
+const boardLink = '#clans-and-guilds';
+const match = {
+  id:'saturday-scrimmage', title:'Saturday scrimmage — looking for an opponent',
+  author:'PineCaptain', clan:'Pine Ridge', initials:'PR', time:Date.UTC(2013,6,24,19,10),
+  text:'Pine Ridge is looking for a clan for a friendly 5v5 scrimmage this Saturday at 7 PM Eastern. Two rounds, then swap sides.\n\nIf you have five ready, reply with your clan name and let us know if that time works.'
+};
+const newer = {
+  id:'practice-recap', title:'Wednesday practice recap',
+  author:'SummitScout', clan:'Summit Guard', initials:'SG', time:Date.UTC(2013,6,24,19,26),
+  text:'Thanks to everyone who showed up for practice. We’ll keep the same map rotation next week.'
+};
+const opponent = {author:'HarborLead', clan:'Harbor Watch', initials:'HW'};
+const app = document.querySelector('#app');
+const date = new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short' });
+let receipt = false;
+
+function timestamp(ms) {
+  return `<time datetime="${new Date(ms).toISOString()}">${date.format(ms)}</time>`;
+}
+
+function readReplies() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Array.isArray(stored)) return [];
+    return stored.filter(p => p && typeof p.text === 'string' && Number.isSafeInteger(p.time) && Math.abs(p.time) < 8.64e15)
+      .map(({text,time}) => ({text,time}));
+  } catch { return []; }
+}
+
+function threadLink(thread) { return `#${thread.id}`; }
+function lastPost(thread, replies) {
+  return thread === match && replies.length ? {...opponent, ...replies[replies.length - 1]} : thread;
+}
+function lastCell(post) {
+  return `${timestamp(post.time)}<span class="sub">by <strong>${post.author}</strong></span>`;
+}
+function crumbs(thread, composing) {
+  return `<nav class="crumbs" aria-label="Breadcrumb"><a href="#forums">Forums</a><span aria-hidden="true">›</span>${thread ? `<a href="${boardLink}">Clans &amp; Guilds</a><span aria-hidden="true">›</span>` : '<span aria-current="page">Clans &amp; Guilds</span>'}${thread ? (composing ? `<a href="${threadLink(thread)}">${thread.title}</a><span aria-hidden="true">›</span><span aria-current="page">Reply</span>` : `<span aria-current="page">${thread.title}</span>`) : ''}</nav>`;
+}
+function forums(replies) {
+  const last = replies.length ? lastPost(match, replies) : newer;
+  return `<h1 tabindex="-1">Forums</h1><p class="lede">Browse the forum directory.</p>
+    <section class="panel" aria-labelledby="club-houses">
+      <h2 class="bar" id="club-houses">Club Houses</h2>
+      <table class="directory"><thead><tr><th scope="col">Forum</th><th scope="col">Last Post</th></tr></thead>
+      <tbody><tr><td><a href="${boardLink}">Clans &amp; Guilds</a><span class="sub">Discuss clans, find opponents, and arrange scrimmages.</span></td><td>${lastCell(last)}</td></tr></tbody></table>
+    </section>`;
+}
+function board(replies) {
+  const threads = [newer, match].map(thread => ({thread, last:lastPost(thread, replies), count:thread === match ? replies.length : 0}));
+  threads.sort((a,b) => b.last.time - a.last.time);
+  const notice = receipt ? '<p class="notice" role="status">Reply posted.</p>' : '';
+  receipt = false;
+  return `${crumbs()}<h1 tabindex="-1">Clans &amp; Guilds</h1><p class="lede">Clan discussion and scrimmage arrangements. Most recent post first.</p>${notice}
+    <div class="panel"><div class="bar">Topics</div><div class="scroll">
+      <table class="board" aria-label="Clans &amp; Guilds topics"><thead><tr><th scope="col">Subject</th><th scope="col" class="pages stat">Pages</th><th scope="col" class="author">Author</th><th scope="col" class="stat">Replies</th><th scope="col" aria-sort="descending">Last Post</th></tr></thead><tbody>
+      ${threads.map(({thread,last,count}) => `<tr><td><a href="${threadLink(thread)}">${thread.title}</a></td><td class="pages stat">1</td><td class="author">${thread.author}</td><td class="stat">${count}</td><td>${lastCell(last)}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+}
+function postCard(post, index) {
+  return `<article class="panel post" aria-label="Post ${index + 1} by ${post.author}">
+    <div class="profile"><span class="crest" aria-hidden="true">${post.initials}</span><strong>${post.author}</strong><span class="sub">${post.clan}</span></div>
+    <div><div class="post-meta count">${timestamp(post.time)} <span>#${index + 1}</span></div><p class="post-text"></p></div>
+  </article>`;
+}
+function composer() {
+  return `<form class="panel" id="reply-form"><h2 class="bar">Post a Reply</h2><div class="form-body">
+    <p>Replying as <strong>${opponent.author}</strong> of <strong>${opponent.clan}</strong>.</p>
+    <label for="message">Message</label>
+    <textarea id="message" name="message" required maxlength="2000" aria-describedby="form-error"></textarea>
+    <p id="form-error" role="alert" hidden></p>
+    <div class="actions"><button class="button" type="submit">Post Reply</button><a href="${threadLink(match)}">Cancel</a></div>
+  </div></form>`;
+}
+function submit(event) {
+  event.preventDefault();
+  const message = document.querySelector('#message');
+  const text = message.value.trim();
+  const error = document.querySelector('#form-error');
+  if (!text) {
+    error.textContent = 'Enter a message before posting.';
+    error.hidden = false;
+    message.focus();
+    return;
+  }
+  const button = event.currentTarget.querySelector('button');
+  if (button.disabled) return;
+  button.disabled = true;
+  const replies = readReplies();
+  const time = Math.max(Date.now(), newer.time + 1, (replies.at(-1)?.time ?? 0) + 1);
+  try {
+    localStorage.setItem(key, JSON.stringify([...replies, {text, time}]));
+  } catch {
+    error.textContent = 'This browser did not allow local saving. Your reply was not posted.';
+    error.hidden = false;
+    button.disabled = false;
+    return;
+  }
+  receipt = true;
+  // Replace the submitted form so browser history cannot replay it.
+  history.replaceState(null, '', boardLink);
+  render(true);
+}
+function render(moveFocus = false) {
+  const replies = readReplies();
+  const route = location.hash;
+  let title;
+  if (route === boardLink) {
+    title = 'Clans & Guilds';
+    app.innerHTML = board(replies);
+  } else if ([threadLink(match), threadLink(newer), '#reply'].includes(route)) {
+    const thread = route === threadLink(newer) ? newer : match;
+    const composing = route === '#reply';
+    const posts = thread === match ? [thread, ...replies.map(({text,time}) => ({...opponent,text,time}))] : [thread];
+    title = composing ? 'Reply' : thread.title;
+    app.innerHTML = `${crumbs(thread, composing)}<div class="thread-head"><h1 tabindex="-1">${composing ? 'Reply to thread' : thread.title}</h1>${thread === match && !composing ? '<a class="button" href="#reply">Reply</a>' : ''}</div>
+      ${composing ? composer() : posts.map(postCard).join('')}`;
+    if (composing) app.querySelector('form').addEventListener('submit', submit);
+    else app.querySelectorAll('.post-text').forEach((element, index) => { element.textContent = posts[index].text; });
+  } else {
+    title = 'Forums';
+    app.innerHTML = forums(replies);
+  }
+  document.title = `${title} — Project L2D`;
+  if (moveFocus) {
+    window.scrollTo(0, 0);
+    (app.querySelector('#message') || app.querySelector('h1')).focus({preventScroll:true});
+  }
+}
+addEventListener('hashchange', () => render(true));
+addEventListener('pageshow', event => { if (event.persisted) render(); });
+render();
+</script>
+</body>
+</html>
