@@ -57,6 +57,11 @@ export default async function ThreadPage({
 
   return (
     <>
+      {/* Centre column + 2012 right-rail tower. The breadcrumb and toolbar sit
+          INSIDE the centre column, so they end at the post table's right edge
+          (1687.5 in the capture) instead of running out under the ad rail. */}
+      <div className="thread-layout">
+        <div className="thread-column">
       {/* 2012 breadcrumb: ROBLOX Forum > Club Houses > Clans & Guilds > thread */}
       <table className="whereami" width="100%" cellPadding={0} cellSpacing={0}>
         <tbody>
@@ -104,9 +109,6 @@ export default async function ThreadPage({
         </tbody>
       </table>
 
-      {/* Posts column + 2012 right-rail tower, attached to the table's edge */}
-      <div className="thread-layout">
-        <div className="thread-column">
           <table className="tableBorder" cellSpacing={1} cellPadding={0} border={0} width="100%">
         <tbody>
           {/* header: prev/next + thread title */}
@@ -239,10 +241,13 @@ export default async function ThreadPage({
                           <span className="normalTextSmaller">
                             {formatArchiveTimestamp(post.createdAt)}
                           </span>
-                          <br />
                           {/* Post ID, 2012-faithful: the same URL shape the real
                               forums used (ShowPost.aspx?PostID=<id>), so the ID —
-                              and thus L2D's last-two-digits — live in the URL. */}
+                              and thus L2D's last-two-digits — live in the URL.
+                              Kept on the "Posted:" line: the capture's header bar
+                              is two lines tall (31px), and a third line pushed
+                              every reply boundary ~14px down. */}
+                          <span className="normalTextSmaller">&nbsp;&nbsp;</span>
                           <a
                             className="normalTextSmallerBold post-id-link"
                             href={`/Forum/ShowPost.aspx?PostID=${archiveId ?? post.id}`}

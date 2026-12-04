@@ -130,8 +130,9 @@ describe("2012 skin is ported faithfully (structure + palette)", () => {
       "ad leaderboard must be width:min(930px, 100%) so it cannot overflow the viewport",
     );
     assert.ok(
-      slice.includes("width: min(970px, 100%)"),
-      "body wrapper must be width:min(970px, 100%) so the page never side-scrolls",
+      // `slice` is lowercased + whitespace-collapsed by norm().
+      /#bodywrapper\s*\{[^}]*width:\s*100%/.test(slice),
+      "body wrapper must be fluid (width:100%) — the 2012 table is full-bleed, so a fixed 970px cap is the bug; the live tower sweep proves it never side-scrolls",
     );
     // Every fixed-width chrome container (banner, sub-nav; AND the now-removed
     // 2014 nav-list, whose fixed 930px was the original culprit — see below)

@@ -2,6 +2,7 @@
 cg-qa-*.png
 cg-qa-*.json
 cg-qa-report.md
+cg-qa-ref/
 
 # Editors / OS
 .DS_Store

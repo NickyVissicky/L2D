@@ -647,7 +647,8 @@ textarea {
 .thread-tower {
   flex: 0 0 160px;
   width: 160px;
-  margin-left: 8px;
+  /* Capture: table right edge 1687.5, tower left 1712 -> 24.5px gutter. */
+  margin-left: 24px;
 }
 /* The 2012 table (550px inner + 100px author cell) has a ~714px min-content
    width; with the 160px tower + 8px gap it needs ~882px. BUT the browser
@@ -680,9 +681,57 @@ textarea {
   background: #fff;
 }
 
+/* 2012 geometry: #BodyWrapper is FULL-BLEED. In the archived capture it computes
+   to the whole content width (1864px at a 1895px viewport) with the centre
+   column taking ~90% and the 160px ad column flush right — it is not a 970px
+   centred cap. The dashboard-era `.wrap` cap is what pulled the post table to
+   x=471 / 770px wide instead of x=14 / 1674px wide. Scoped to the thread page
+   with :has() so the board and other pages keep their centred track. */
 #BodyWrapper {
-  width: min(970px, 100%);
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
+  padding: 0 8px 0 14px;
+}
+body:has(.thread-layout) main.wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* The 2012 post table is a cellspacing=1 grid of zero-padding cells (the white
+   hairlines between author/body columns and between posts are the table
+   background showing through the 1px spacing); the post-body table itself uses
+   cellpadding=3. The dashboard `th,td{padding:10px 12px}` above is what pushed
+   the post text 12px in and wrapped it at 526px instead of 544px, and
+   `line-height:1.48` inflated every post (OP row 964px vs 780px in the capture,
+   where the body text runs at `line-height:normal`). `:where()` keeps this reset
+   at class specificity so `.post-body td`/`.author-cell td` can win. */
+.thread-column {
+  line-height: normal;
+}
+.thread-column table.tableBorder {
+  border-collapse: separate;
+  border-spacing: 1px;
+}
+.thread-column :where(table.tableBorder > tbody > tr > td) {
+  padding: 0;
+}
+/* `valign="top"` is a presentational hint and loses to the dashboard
+   `th,td{vertical-align:middle}` above — which floated every author block
+   (avatar/Joined/Total Posts) to the middle of a tall post instead of pinning
+   it to the top like the capture. */
+.thread-column table.tableBorder > tbody > tr > td {
+  vertical-align: top;
+}
+.thread-column table.tableBorder tbody tr {
+  border-top: 0;
+  background: transparent;
+}
+.post-body td {
+  padding: 3px;
+}
+.author-cell td {
+  padding: 1px;
 }
 
 /* ─── 2012 layout helpers for the faithful rebuild ─── */
