@@ -1,3 +1,21 @@
+# Local secrets (safe environment templates stay trackable)
+.env
+.env.*
+!.env.example
+.npmrc.local
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies and generated build/test output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
 # Session QA artifacts (browser-evidence from dev reviews) — not project code
 cg-qa-*.png
 cg-qa-*.json

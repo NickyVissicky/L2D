@@ -1,9 +1,3 @@
-node_modules/
-.next/
+# Local PGlite state and Next.js-generated declarations
 .data/
-*.tsbuildinfo
 next-env.d.ts
-# Secrets — never commit. OAuth client secret lives here (web/.env).
-.env
-.env.*
-!.env.example
