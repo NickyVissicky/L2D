@@ -88,6 +88,16 @@ create table if not exists ads (
   created_at    timestamptz not null default now()
 );
 
+-- Operators: the only identities allowed to approve/decline ads and read the
+-- moderation queue. Gate: approveAd/declineAd/listPendingAds fail closed with
+-- 403 for anyone not on this list (zero rows, never empty-but-successful).
+-- Sub keys identity the same way users do — operator write path is role-gated.
+create table if not exists operators (
+  sub     text primary key references users(sub),
+  added_at timestamptz not null default now()
+);
+create index if not exists operators_sub on operators (sub);
+
 create index if not exists ads_active on ads (status, format);
 
 -- Migration-safe additions for databases created before these columns existed.

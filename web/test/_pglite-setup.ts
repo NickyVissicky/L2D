@@ -13,5 +13,12 @@ import path from "node:path";
 
 process.env.PGLITE_DATA_DIR = mkdtempSync(path.join(tmpdir(), "l2d-ads-lifecycle-"));
 
+// node --test does NOT set NODE_ENV; this file runs before lib/db.ts and
+// lib/auth.ts evaluate, so set it here — it's what unlocks the TEST-ONLY
+// mintOperatorSessionForTest fixture. Without this, that helper refuses
+// (correctly) and the two-session test can never express 403-vs-200.
+// TypeScript types NODE_ENV as read-only; the cast is required to set it.
+(process.env as Record<string, string | undefined>).NODE_ENV = "test";
+
 // Re-export nothing; side-effect only.
 export {};

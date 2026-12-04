@@ -16,6 +16,7 @@
  */
 import { getDb } from "./db.ts";
 import { normalizeAdTargetUrl, normalizeAdImageSrc } from "./safe-url.ts";
+import { isOperator } from "./auth.ts";
 
 export type Ad = {
   id: number;
@@ -83,9 +84,33 @@ export async function listTowerAd(): Promise<Ad | null> {
   return r ? toAd(r) : null;
 }
 
-/** Pending ads for the operator review queue, oldest first. Gate 4 scope. */
-export async function listPendingAds(): Promise<Ad[]> {
+/** Thrown when a caller lacks the operator role — maps to 403, zero rows. */
+export class OperatorRequiredError extends Error {
+  constructor(sub: string) {
+    super(`${sub} is not an operator`);
+    this.name = "OperatorRequiredError";
+  }
+}
+
+/**
+ * Authorize a moderation action for `sub`. Throws OperatorRequiredError (403,
+ * zero rows served) when the caller is not on the operators table. Every
+ * operator route calls this first.
+ */
+export async function requireOperator(sub: string): Promise<void> {
+  if (!(await isOperator(sub))) {
+    throw new OperatorRequiredError(sub);
+  }
+}
+
+/** Pending ads for the operator review queue, oldest first. Gate 4 + role. */
+export async function listPendingAds(operatorSub: string): Promise<Ad[]> {
+  // Gate: only an operator may read the pending queue. Fail closed — 403,
+  // zero rows, never empty-but-successful.
   const db = await getDb();
+  if (!(await isOperator(operatorSub))) {
+    throw new OperatorRequiredError(operatorSub);
+  }
   const result = await db.query<AdRow>(
     `select ${AD_COLUMNS} from ads
       where status = 'pending'
@@ -136,6 +161,9 @@ export async function submitAd(input: {
  * SQL so a race can't slip both sides past. Returns the updated ad.
  */
 export async function approveAd(id: number, operatorSub: string): Promise<Ad> {
+  // Gate: only an operator may approve. Checks role AND (in SQL) that the
+  // operator is not the submitter — authorization before the mutation.
+  await requireOperator(operatorSub);
   const db = await getDb();
   const result = await db.query<AdRow>(
     `update ads
@@ -167,6 +195,8 @@ export async function approveAd(id: number, operatorSub: string): Promise<Ad> {
  * Decline a pending ad. Operators only (caller gates this); record who acted.
  */
 export async function declineAd(id: number, operatorSub: string): Promise<void> {
+  // Gate: only an operator may decline.
+  await requireOperator(operatorSub);
   const db = await getDb();
   const result = await db.query(
     `update ads

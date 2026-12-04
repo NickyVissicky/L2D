@@ -100,3 +100,49 @@ export async function deleteUserSessions(userId: number): Promise<void> {
 export function authorFromUser(user: AuthUser): PostAuthor {
   return { author: user.username, clan: "", initials: "" };
 }
+
+/**
+ * Is `sub` an operator (authorized to approve/decline ads and read the
+ * moderation queue)? Fail closed: returns false for anyone not on the
+ * `operators` table. This is the AUTHORIZATION gate — "are you allowed to do
+ * this" — distinct from authentication ("are you really you"). Callers must
+ * 403 (with zero rows served) when it returns false.
+ */
+export async function isOperator(sub: string): Promise<boolean> {
+  const db = await getDb();
+  const r = await db.query<{ n: string }>(
+    `select sub from operators where sub = $1`,
+    [sub],
+  );
+  return r.rows.length > 0;
+}
+
+/**
+ * TEST-ONLY session mint for the operator authorization tests. Returns a
+ * session id whose owner is recorded as an operator. Throws unless
+ * NODE_ENV === "test", so this fixture can never be reached from a running
+ * app — the exact backdoor path cobra flagged (authorization bugs hide in
+ * test harnesses, the one code path everyone trusts and nobody gates).
+ */
+export async function mintOperatorSessionForTest(sub: string, username: string): Promise<string> {
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error(
+      "mintOperatorSessionForTest is a TEST-ONLY helper; refusing outside NODE_ENV=test",
+    );
+  }
+  const db = await getDb();
+  await db.query(
+    `insert into users (sub, username) values ($1, $2)
+     on conflict (sub) do update set username = excluded.username`,
+    [sub, username],
+  );
+  const user = await db.query<{ id: number }>(
+    `select id from users where sub = $1`,
+    [sub],
+  );
+  await db.query(
+    `insert into operators (sub) values ($1) on conflict (sub) do nothing`,
+    [sub],
+  );
+  return createSession(user.rows[0].id);
+}
