@@ -133,11 +133,13 @@ describe("2012 skin is ported faithfully (structure + palette)", () => {
       slice.includes("width: min(970px, 100%)"),
       "body wrapper must be width:min(970px, 100%) so the page never side-scrolls",
     );
-    // Every fixed-width chrome container (banner, nav, sub-nav) needs the same
-    // cap — the leaderboard fix alone still left scrollWidth 930 from nav-list.
+    // Every fixed-width chrome container (banner, sub-nav; AND the now-removed
+    // 2014 nav-list, whose fixed 930px was the original culprit — see below)
+    // needs the same cap. Note: .nav-list is intentionally absent now — the
+    // user's "ONLY a forum" directive removed the 2014 nav bar (commit
+    // 04c7697) — so it must NOT be expected in the sheet.
     for (const [what, sel] of [
       ["banner container", ".bannercentercontainer"],
-      ["nav list", ".nav-list"],
       ["forum sub-nav", ".forum-subnav"],
     ] as const) {
       const m = new RegExp(`${sel}[^}]*\\{([^}]*)\\}`, "i").exec(slice);

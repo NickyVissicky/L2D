@@ -247,7 +247,14 @@ export default async function ThreadPage({
                         </td>
                       </tr>
                       <tr>
-                        <td style={{ height: 2 }} className="flatViewSpacing"></td>
+                        {/* colSpan={2}: the separator must span BOTH columns — a lone
+                            first-column td renders a 275px-wide 21px blue bar (the
+                            stray band), not a full-width 2px separator. */}
+                        <td
+                          colSpan={2}
+                          style={{ height: 2, padding: 0, lineHeight: 0, fontSize: 0 }}
+                          className="flatViewSpacing"
+                        ></td>
                       </tr>
                       <tr>
                         <td colSpan={2} className="post-actions">

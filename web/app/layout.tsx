@@ -39,7 +39,10 @@ export default async function RootLayout({
                   <a className="header-link" href="/api/auth/roblox">
                     Sign Up
                   </a>
-                  <span className="header-or">or</span>
+                  {/* Explicit spaces: JSX collapses whitespace between elements,
+                      so without them this renders "Sign UporSign In". */}
+                  {" "}
+                  <span className="header-or">or</span>{" "}
                   <a className="header-link" href="/api/auth/roblox">
                     Sign In
                   </a>
